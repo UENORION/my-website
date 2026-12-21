@@ -1,0 +1,3526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>チャレンジガチャ</title>
+  <!-- 温かみのある丸ゴシックフォント -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-craft: #E7CD95;
+      --card-cream: #F7F3E8;
+      --border-ink: #8E8473;
+      --accent-teal: #20A4BA;
+      --accent-red: #F23814;
+      --accent-green: #4B9E08;
+      --accent-yellow: #F7D117;
+      --accent-gold: #9C7A08;
+      --accent-pink: #ED7D95;
+      --text-main: #3D3832;
+      --text-muted: #7A7267;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* スマホ表示での上下の揺れ・バウンス・横スクロールを完全防止 */
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      font-family: 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif;
+      color: var(--text-main);
+      background-color: #2B2620;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* スマホ筐体フレーム（デスクトップ時は中央表示、モバイル時はフルスクリーン固定） */
+    .phone-frame {
+      position: relative;
+      width: 100%;
+      max-width: 414px;
+      height: 100dvh;
+      max-height: 860px;
+      background-color: var(--bg-craft);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (min-width: 450px) {
+      .phone-frame {
+        height: 844px;
+        border-radius: 42px;
+        border: 8px solid #1F1B17;
+      }
+    }
+
+    /* クラフト紙の繊維模様（画用紙・厚紙の質感） */
+    .craft-bg {
+      background-color: #E7CD95;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.25) 0.7px, transparent 0.7px),
+        radial-gradient(rgba(155, 130, 85, 0.14) 0.7px, transparent 0.7px),
+        linear-gradient(24deg, transparent 49.4%, rgba(255, 255, 255, 0.2) 49.7%, rgba(255, 255, 255, 0.2) 50.3%, transparent 50.6%),
+        linear-gradient(-18deg, transparent 49.4%, rgba(255, 255, 255, 0.16) 49.7%, rgba(255, 255, 255, 0.16) 50.3%, transparent 50.6%),
+        linear-gradient(67deg, transparent 49.4%, rgba(145, 120, 75, 0.08) 49.7%, rgba(145, 120, 75, 0.08) 50.3%, transparent 50.6%);
+      background-size: 32px 32px, 40px 40px, 60px 52px, 74px 64px, 54px 68px;
+      background-position: 0 0, 16px 20px, 10px 18px, 32px 8px, 20px 40px;
+    }
+
+    /* 手描き風オーガニックカード・枠線 */
+    .paper-card {
+      background-color: var(--card-cream);
+      border: 1.5px solid var(--border-ink);
+      border-radius: 22px 26px 20px 25px / 24px 20px 25px 21px;
+      box-shadow: 0 3px 0 rgba(120, 105, 80, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .paper-card-alt {
+      background-color: var(--card-cream);
+      border: 1.5px solid var(--border-ink);
+      border-radius: 25px 20px 24px 21px / 20px 25px 21px 24px;
+      box-shadow: 0 3px 0 rgba(120, 105, 80, 0.25);
+    }
+
+    .paper-input {
+      background-color: #FAF7F0;
+      border: 1.5px solid var(--border-ink);
+      border-radius: 20px 24px 19px 23px / 22px 19px 24px 20px;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.04), 0 2px 0 rgba(120, 105, 80, 0.2);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .paper-input:focus {
+      border-color: var(--accent-teal);
+      box-shadow: 0 0 0 3px rgba(32, 164, 186, 0.2);
+    }
+
+    /* ステッチ入りピル型ボタン */
+    .stitch-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #FFFFFF;
+      border: 1.5px solid rgba(70, 55, 40, 0.42);
+      border-radius: 9999px;
+      box-shadow: 0 3px 0 rgba(95, 80, 60, 0.32);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.2s ease;
+    }
+
+    .stitch-btn::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.88);
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .stitch-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(95, 80, 60, 0.35);
+    }
+
+    .stitch-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-teal { background-color: var(--accent-teal); }
+    .btn-red { background-color: var(--accent-red); }
+    .btn-green { background-color: var(--accent-green); }
+
+    /* 左上の緑色戻るボタン */
+    .back-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background-color: var(--accent-green);
+      border: 1.5px solid #3A7A06;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 0 rgba(60, 50, 35, 0.3);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease;
+    }
+    .back-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* マスキングテープ装飾 */
+    .masking-tape {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-3deg);
+      width: 52px;
+      height: 16px;
+      background-color: rgba(247, 209, 23, 0.88);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+      z-index: 5;
+    }
+    .masking-tape.tilt-right {
+      transform: translateX(-50%) rotate(4deg);
+    }
+
+    /* 空間に浮遊する紙吹雪・キラキラアニメーション */
+    @keyframes floatPaperSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(8deg); }
+    }
+
+    @keyframes floatPaperReverse {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(6px) rotate(-9deg); }
+    }
+
+    @keyframes sparkleTwinkle {
+      0%, 100% { opacity: 0.92; transform: scale(1); }
+      50% { opacity: 0.42; transform: scale(0.76); }
+    }
+
+    .float-paper-1 {
+      animation: floatPaperSlow 4.2s ease-in-out infinite;
+    }
+    .float-paper-2 {
+      animation: floatPaperReverse 4.8s ease-in-out infinite;
+    }
+    .float-sparkle-1 {
+      animation: sparkleTwinkle 3.1s ease-in-out infinite;
+    }
+    .float-sparkle-2 {
+      animation: sparkleTwinkle 3.7s ease-in-out 1.2s infinite;
+    }
+
+    /* 内部スクロールエリア（親へのバウンス伝播を防止） */
+    .screen-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding-bottom: 96px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(142, 132, 115, 0.4) transparent;
+    }
+    .screen-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .screen-scroll::-webkit-scrollbar-thumb {
+      background: rgba(142, 132, 115, 0.4);
+      border-radius: 4px;
+    }
+
+    /* チャット等の内部スクロールコンテナ用 */
+    .inner-scroll {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    /* 横スクロールバー非表示 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* ボトムナビゲーションバー */
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 78px;
+      background-color: #FAF6EE;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      box-shadow: 0 -3px 12px rgba(90, 75, 50, 0.12);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6px 8px 8px;
+    }
+
+    .bottom-nav-dashed {
+      position: absolute;
+      top: 7px;
+      left: 16px;
+      right: 16px;
+      border-top: 1.5px dashed #A58B4A;
+      pointer-events: none;
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      color: var(--accent-gold);
+      font-size: 10px;
+      font-weight: 700;
+      position: relative;
+      padding-top: 4px;
+    }
+
+    .nav-icon-wrap {
+      width: 48px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px 22px 19px 21px / 16px 15px 17px 15px;
+      transition: background-color 0.2s ease;
+    }
+
+    .nav-item.active .nav-icon-wrap {
+      background-color: #DDD6C8;
+      border: 1px solid #9E9382;
+    }
+
+    .nav-item.active span {
+      color: #D49B00;
+    }
+
+    /* 中央メインの「ガチャ」タブ専用 */
+    .nav-item-main {
+      margin-top: -34px;
+      z-index: 2;
+    }
+
+    .nav-item-main .nav-icon-wrap {
+      width: 72px;
+      height: 72px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #28B8D0 0%, #1C8FA3 100%);
+      border: 3px solid #FAF6EE;
+      color: #FFFFFF;
+      box-shadow: 0 6px 15px rgba(32, 164, 186, 0.45), 0 3px 0 #146E7D;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.2s ease;
+    }
+
+    .nav-item-main:active .nav-icon-wrap {
+      transform: scale(0.93) translateY(2px);
+    }
+
+    .nav-item-main.active .nav-icon-wrap {
+      background: linear-gradient(145deg, #FF4D29 0%, #D92A08 100%);
+      border: 3px solid #FAF6EE;
+      box-shadow: 0 7px 16px rgba(242, 56, 20, 0.48), 0 3px 0 #9E1E06;
+      transform: scale(1.06);
+    }
+
+    .nav-item-main span {
+      font-size: 11px;
+      font-weight: 800;
+      margin-top: 3px;
+      color: #1C8FA3;
+    }
+
+    .nav-item-main.active span {
+      color: #F23814;
+    }
+
+    /* ガチャ回転アニメーション */
+    @keyframes spinKnob {
+      0% { transform: rotate(0deg); }
+      30% { transform: rotate(160deg); }
+      60% { transform: rotate(220deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes tumbleCapsule1 {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(4px, -5px) rotate(18deg); }
+      50% { transform: translate(-3px, 3px) rotate(-14deg); }
+      75% { transform: translate(3px, -4px) rotate(22deg); }
+    }
+
+    @keyframes tumbleCapsule2 {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-4px, -4px) rotate(-18deg); }
+      55% { transform: translate(4px, -5px) rotate(16deg); }
+      80% { transform: translate(-2px, 3px) rotate(-10deg); }
+    }
+
+    @keyframes tumbleCapsule3 {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      30% { transform: translate(3px, -6px) rotate(20deg); }
+      65% { transform: translate(-4px, -3px) rotate(-16deg); }
+    }
+
+    @keyframes machineShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-3px) rotate(-0.5deg); }
+      40% { transform: translateX(3px) rotate(0.5deg); }
+      60% { transform: translateX(-2px); }
+      80% { transform: translateX(2px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(16px); }
+      70% { opacity: 1; transform: scale(1.03) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    .spinning .gacha-knob-bar {
+      animation: spinKnob 1.15s cubic-bezier(0.35, 0.05, 0.25, 1) forwards;
+    }
+
+    .spinning .capsule-anim-1 {
+      animation: tumbleCapsule1 0.45s ease-in-out 3;
+    }
+
+    .spinning .capsule-anim-2 {
+      animation: tumbleCapsule2 0.42s ease-in-out 3;
+    }
+
+    .spinning .capsule-anim-3 {
+      animation: tumbleCapsule3 0.48s ease-in-out 3;
+    }
+
+    .spinning .gacha-machine-wrap {
+      animation: machineShake 0.35s ease-in-out 3;
+    }
+
+    .modal-pop {
+      animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .shake-error {
+      animation: shakeError 0.35s ease-in-out;
+    }
+
+    /* トースト通知 */
+    .toast-banner {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background-color: #3D3832;
+      color: #FAF6EE;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      z-index: 60;
+      white-space: nowrap;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="phone-frame craft-bg" id="appFrame">
+    <!-- トースト通知 -->
+    <div id="toastBanner" class="toast-banner">通知メッセージ</div>
+
+    <!-- iOS風ステータスバー -->
+    <div class="flex items-center justify-between px-6 pt-2.5 pb-1 text-[12px] font-bold text-[#2D2924] select-none shrink-0 z-20">
+      <div class="flex items-center gap-1">
+        <span>9:41</span>
+        <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-end gap-[1.5px] h-2.5">
+          <span class="w-[2.5px] h-1 bg-[#2D2924] rounded-xs"></span>
+          <span class="w-[2.5px] h-1.5 bg-[#2D2924] rounded-xs"></span>
+          <span class="w-[2.5px] h-2 bg-[#2D2924] rounded-xs"></span>
+          <span class="w-[2.5px] h-2.5 bg-[#2D2924]/40 rounded-xs"></span>
+        </div>
+        <div class="px-1.5 py-[1px] bg-[#F4D03F] border border-[#2D2924]/40 rounded-[4px] text-[9px] font-extrabold leading-tight">
+          32
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         画面1: タイムライン画面
+         ========================================================= -->
+    <section id="screen-timeline" class="hidden screen-scroll px-5 pt-2">
+      <div class="flex items-center justify-between mb-3">
+        <h1 class="text-[22px] font-extrabold tracking-wide text-[#3D3832]">タイムライン</h1>
+        <button onclick="openLimitAlert()"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[#F23814] shadow-2xs active:scale-95 transition cursor-pointer">
+          ⏰ 期限アラート確認
+        </button>
+      </div>
+
+      <!-- 週間カレンダーカード -->
+      <div class="paper-card p-3.5 mb-5">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <div class="flex items-center gap-2">
+            <span class="text-[15px] font-extrabold text-[#3D3832]">12月</span>
+            <span id="selectedDateFilterBadge" class="hidden text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-[#20A4BA] text-white">
+              12月11日
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="clearDateFilterBtn" onclick="clearCalendarDateFilter()"
+                    class="hidden text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#EAE3D2] text-[#5C554C] hover:bg-[#DDD6C8] cursor-pointer">
+              全日程表示
+            </button>
+            <span class="text-[11px] font-bold text-[#7A7267]">日付タップで絞り込み</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 text-center text-[11px] font-extrabold text-[#7A7267] mb-1.5">
+          <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+        </div>
+        <div id="calendarDays" class="grid grid-cols-7 text-center gap-y-1"></div>
+      </div>
+
+      <!-- 未達成タスク一覧 -->
+      <div class="mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-[17px] font-extrabold text-[#3D3832]">未達成のタスク</h2>
+          <button onclick="toggleTaskSortOrder()"
+                  class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[#3D3832] shadow-2xs active:scale-95 transition cursor-pointer flex items-center gap-1">
+            <span>⇅</span>
+            <span id="taskSortLabel">ガチャ引いた順</span>
+          </button>
+        </div>
+        <div id="uncompletedTasksList" class="space-y-3"></div>
+      </div>
+
+      <!-- 達成済みタスク一覧 -->
+      <div class="mb-4">
+        <h2 class="text-[17px] font-extrabold text-[#3D3832] mb-2">達成済みのタスク</h2>
+        <div id="completedTasksList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面2: ガチャ画面（お品書き・難易度フィルター・浮遊紙吹雪＆キラキラ付き）
+         ========================================================= -->
+    <section id="screen-gacha" class="flex-1 flex flex-col overflow-hidden relative">
+      <!-- 上部ヘッダー（戻る・タイトル＋サブタイトル・お品書き・切替） -->
+      <div class="px-4 pt-1.5 flex items-center justify-between gap-2 z-20 shrink-0">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <button onclick="navigateTo('mygacha')" class="back-btn" aria-label="戻る">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="activeGachaTitle" class="text-[18.5px] font-extrabold text-[#3D3832] leading-tight truncate">運動習慣ガチャ</h1>
+            <p id="activeGachaSubtitle" class="text-[10.5px] font-bold text-[#6E665C] leading-tight mt-0.5 truncate">プレイ中・全3種のお題入り</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- お品書きボタン -->
+          <button type="button" onclick="openOshinagakiModal()"
+                  class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[#3D3832] shadow-2xs flex items-center gap-1 active:scale-95 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-[#20A4BA]" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M5 3a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V5a2 2 0 00-2-2H5zm2 4h6v1.5H7V7zm0 3h6v1.5H7V10zm0 3h4v1.5H7V13z"/>
+            </svg>
+            <span>お品書き</span>
+          </button>
+
+          <!-- 切替ボタン -->
+          <button type="button" onclick="navigateTo('mygacha')"
+                  class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[#3D3832] shadow-2xs shrink-0 active:scale-95 transition cursor-pointer">
+            切替 ▾
+          </button>
+        </div>
+      </div>
+
+      <!-- 難易度フィルターピルバー -->
+      <div class="px-4 pt-2 pb-1 flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar z-20 shrink-0" id="gachaLevelFilterBar">
+        <button type="button" onclick="setGachaLevelFilter('all')" data-level="all"
+                class="gacha-level-pill px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#157485] bg-[#20A4BA] text-white shadow-2xs shrink-0 transition cursor-pointer">
+          すべて
+        </button>
+        <button type="button" onclick="setGachaLevelFilter('簡単')" data-level="簡単"
+                class="gacha-level-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#FAF6EE] text-[#3D3832] shadow-2xs shrink-0 transition cursor-pointer">
+          ★ 簡単のみ
+        </button>
+        <button type="button" onclick="setGachaLevelFilter('普通')" data-level="普通"
+                class="gacha-level-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#FAF6EE] text-[#3D3832] shadow-2xs shrink-0 transition cursor-pointer">
+          ★★ 普通
+        </button>
+        <button type="button" onclick="setGachaLevelFilter('難しい')" data-level="難しい"
+                class="gacha-level-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#FAF6EE] text-[#3D3832] shadow-2xs shrink-0 transition cursor-pointer">
+          ★★★ 難しい
+        </button>
+      </div>
+
+      <!-- ガチャマシン本体（元の大きさを完全に維持: xMidYMax slice） -->
+      <div id="gachaMachineContainer" class="gacha-machine-wrap relative flex-1 w-full select-none">
+        <svg viewBox="0 0 414 480" class="w-full h-full object-cover" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <!-- 画用紙・厚紙の繊細な繊維テクスチャ -->
+            <pattern id="paperGrainPattern" width="36" height="36" patternUnits="userSpaceOnUse">
+              <rect width="36" height="36" fill="transparent"/>
+              <circle cx="5" cy="7" r="0.65" fill="rgba(255,255,255,0.28)"/>
+              <circle cx="22" cy="14" r="0.6" fill="rgba(120,95,60,0.12)"/>
+              <circle cx="14" cy="29" r="0.65" fill="rgba(255,255,255,0.24)"/>
+              <circle cx="31" cy="26" r="0.55" fill="rgba(120,95,60,0.1)"/>
+              <line x1="7" y1="18" x2="12" y2="17" stroke="rgba(255,255,255,0.22)" stroke-width="0.6" stroke-linecap="round"/>
+              <line x1="24" y1="32" x2="28" y2="30" stroke="rgba(120,95,60,0.12)" stroke-width="0.6" stroke-linecap="round"/>
+            </pattern>
+
+            <!-- 切り絵の紙の厚み・多層シャドウ -->
+            <filter id="paperLayerShadow" x="-18%" y="-18%" width="136%" height="140%">
+              <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#4A3A24" flood-opacity="0.28"/>
+            </filter>
+            <filter id="paperDeepShadow" x="-20%" y="-20%" width="140%" height="145%">
+              <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#3A2C1A" flood-opacity="0.34"/>
+            </filter>
+            <filter id="paperCapsuleShadow" x="-20%" y="-20%" width="140%" height="145%">
+              <feDropShadow dx="0" dy="3.5" stdDeviation="2.5" flood-color="#3A2C1A" flood-opacity="0.26"/>
+            </filter>
+            <filter id="paperInnerWell" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#2E2214" flood-opacity="0.35"/>
+            </filter>
+            <filter id="confettiShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#5C4828" flood-opacity="0.18"/>
+            </filter>
+
+            <!-- 半透明トレーシングペーパー風ドームのグラデーション -->
+            <radialGradient id="tracingPaperDome" cx="35%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.68"/>
+              <stop offset="45%" stop-color="#FAF6EE" stop-opacity="0.32"/>
+              <stop offset="82%" stop-color="#DED5C3" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#B8AC96" stop-opacity="0.42"/>
+            </radialGradient>
+
+            <!-- POPラベル内カスタム表紙画像用クリップパス -->
+            <clipPath id="gachaPopCoverClip">
+              <rect x="188" y="131" width="38" height="26" rx="7"/>
+            </clipPath>
+
+            <!-- 切り絵カプセル用クリップパス（10個） -->
+            <clipPath id="pCapClip1"><circle cx="176" cy="100" r="25"/></clipPath>
+            <clipPath id="pCapClip2"><circle cx="236" cy="102" r="25"/></clipPath>
+            <clipPath id="pCapClip3"><circle cx="132" cy="134" r="26"/></clipPath>
+            <clipPath id="pCapClip4"><circle cx="282" cy="134" r="26"/></clipPath>
+            <clipPath id="pCapClip5"><circle cx="118" cy="176" r="26"/></clipPath>
+            <clipPath id="pCapClip6"><circle cx="294" cy="176" r="26"/></clipPath>
+            <clipPath id="pCapClip7"><circle cx="136" cy="212" r="26"/></clipPath>
+            <clipPath id="pCapClip8"><circle cx="182" cy="222" r="26"/></clipPath>
+            <clipPath id="pCapClip9"><circle cx="230" cy="220" r="26"/></clipPath>
+            <clipPath id="pCapClip10"><circle cx="276" cy="210" r="26"/></clipPath>
+          </defs>
+
+          <!-- =========================================================
+               0. 空間に浮遊する切り絵の紙吹雪＆ゴールドキラキラ（背景装飾）
+               ========================================================= -->
+          <g pointer-events="none" filter="url(#confettiShadow)">
+            <g class="float-paper-1" style="transform-origin: 42px 26px;">
+              <rect x="30" y="18" width="22" height="12" rx="1.5" transform="rotate(-14 41 24)" fill="#58C4D4"/>
+            </g>
+            <g class="float-paper-2" style="transform-origin: 76px 34px;">
+              <polygon points="72,27 83,31 79,41 68,37" fill="#FAF6EE"/>
+            </g>
+            <g class="float-paper-1" style="transform-origin: 34px 66px;">
+              <rect x="24" y="61" width="20" height="10" rx="1.5" transform="rotate(14 34 66)" fill="#F7D117"/>
+            </g>
+            <g class="float-sparkle-1" style="transform-origin: 64px 76px;">
+              <path d="M 64 62 Q 66 74 78 76 Q 66 78 64 90 Q 62 78 50 76 Q 62 74 64 62 Z" fill="#F8E27C" opacity="0.9"/>
+            </g>
+            <g class="float-paper-2" style="transform-origin: 108px 34px;">
+              <rect x="102" y="29" width="12" height="8" rx="1" transform="rotate(-24 108 33)" fill="#ED7D95"/>
+            </g>
+
+            <g class="float-paper-2" style="transform-origin: 316px 26px;">
+              <polygon points="316,18 323,26 316,34 309,26" fill="#6BB344"/>
+            </g>
+            <g class="float-paper-1" style="transform-origin: 356px 18px;">
+              <rect x="348" y="13" width="16" height="9" rx="1.5" transform="rotate(18 356 17)" fill="#F24E32"/>
+            </g>
+            <g class="float-sparkle-2" style="transform-origin: 360px 62px;">
+              <path d="M 360 47 Q 362.5 59.5 375 62 Q 362.5 64.5 360 77 Q 357.5 64.5 345 62 Q 357.5 59.5 360 47 Z" fill="#F8E27C" opacity="0.92"/>
+            </g>
+            <g class="float-paper-2" style="transform-origin: 374px 98px;">
+              <rect x="366" y="93" width="16" height="10" rx="1.5" transform="rotate(-18 374 98)" fill="#ED7D95"/>
+            </g>
+            <g class="float-paper-1" style="transform-origin: 344px 104px;">
+              <rect x="339" y="100" width="10" height="7" rx="1" transform="rotate(26 344 103)" fill="#FAF6EE"/>
+            </g>
+
+            <g class="float-sparkle-2" style="transform-origin: 54px 232px;">
+              <path d="M 54 221 Q 56 230 65 232 Q 56 234 54 243 Q 52 234 43 232 Q 52 230 54 221 Z" fill="#F8E27C" opacity="0.88"/>
+            </g>
+            <g class="float-paper-1" style="transform-origin: 36px 264px;">
+              <polygon points="36,257 43,264 36,271 29,264" fill="#6BB344"/>
+            </g>
+            <g class="float-paper-2" style="transform-origin: 72px 276px;">
+              <rect x="65" y="272" width="14" height="8" rx="1" transform="rotate(-22 72 276)" fill="#58C4D4"/>
+            </g>
+            <g class="float-paper-1" style="transform-origin: 48px 344px;">
+              <rect x="39" y="339" width="18" height="10" rx="1.5" transform="rotate(16 48 344)" fill="#F7D117"/>
+            </g>
+            <g class="float-sparkle-1" style="transform-origin: 68px 378px;">
+              <path d="M 68 370 Q 69.5 376.5 76 378 Q 69.5 379.5 68 386 Q 66.5 379.5 60 378 Q 66.5 376.5 68 370 Z" fill="#F8E27C" opacity="0.85"/>
+            </g>
+
+            <g class="float-paper-1" style="transform-origin: 364px 236px;">
+              <rect x="356" y="231" width="16" height="9" rx="1.5" transform="rotate(24 364 235)" fill="#F7D117"/>
+            </g>
+            <g class="float-sparkle-1" style="transform-origin: 378px 264px;">
+              <path d="M 378 254 Q 380 262 388 264 Q 380 266 378 274 Q 376 266 368 264 Q 376 262 378 254 Z" fill="#F8E27C" opacity="0.9"/>
+            </g>
+            <g class="float-paper-2" style="transform-origin: 350px 282px;">
+              <rect x="342" y="277" width="16" height="9" rx="1.5" transform="rotate(-16 350 281)" fill="#58C4D4"/>
+            </g>
+            <g class="float-paper-1" style="transform-origin: 372px 318px;">
+              <polygon points="368,313 379,317 375,325 364,321" fill="#FAF6EE"/>
+            </g>
+          </g>
+
+          <!-- =========================================================
+               1. 多層切り絵ドーム枠（厚紙リングを重ねた奥行き表現）
+               ========================================================= -->
+          <g filter="url(#paperDeepShadow)">
+            <circle cx="207" cy="162" r="126" fill="#F2ECE0" stroke="#D2C7B4" stroke-width="1.5"/>
+            <circle cx="207" cy="162" r="118" fill="#E3DAC8" stroke="#C5B9A4" stroke-width="1.2"/>
+            <circle cx="207" cy="162" r="111" fill="#D5C7AE"/>
+          </g>
+
+          <!-- =========================================================
+               2. ドーム内の切り絵ツートンカプセル群（紙の重なり＆白縁カット）
+               ========================================================= -->
+          <g class="capsule-anim-1" style="transform-origin: 176px 100px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip1)" transform="rotate(-18 176 100)">
+              <circle cx="176" cy="100" r="25" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="148" y="100" width="56" height="28" fill="#20A4BA"/>
+              <line x1="148" y1="100" x2="204" y2="100" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="176" cy="100" r="25" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="176" cy="100" r="25" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-2" style="transform-origin: 236px 102px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip2)" transform="rotate(22 236 102)">
+              <circle cx="236" cy="102" r="25" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="208" y="102" width="56" height="28" fill="#F7D117"/>
+              <line x1="208" y1="102" x2="264" y2="102" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="236" cy="102" r="25" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="236" cy="102" r="25" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-3" style="transform-origin: 132px 134px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip3)" transform="rotate(-26 132 134)">
+              <circle cx="132" cy="134" r="26" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="104" y="134" width="56" height="29" fill="#F7D117"/>
+              <line x1="104" y1="134" x2="160" y2="134" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="132" cy="134" r="26" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="132" cy="134" r="26" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-1" style="transform-origin: 282px 134px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip4)" transform="rotate(18 282 134)">
+              <circle cx="282" cy="134" r="26" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="254" y="134" width="56" height="29" fill="#F23814"/>
+              <line x1="254" y1="134" x2="310" y2="134" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="282" cy="134" r="26" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="282" cy="134" r="26" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-2" style="transform-origin: 118px 176px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip5)" transform="rotate(14 118 176)">
+              <circle cx="118" cy="176" r="26" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="90" y="176" width="56" height="29" fill="#F23814"/>
+              <line x1="90" y1="176" x2="146" y2="176" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="118" cy="176" r="26" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="118" cy="176" r="26" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-3" style="transform-origin: 294px 176px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip6)" transform="rotate(-16 294 176)">
+              <circle cx="294" cy="176" r="26" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="266" y="176" width="56" height="29" fill="#9C7A08"/>
+              <line x1="266" y1="176" x2="322" y2="176" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="294" cy="176" r="26" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="294" cy="176" r="26" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-1" style="transform-origin: 136px 212px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip7)" transform="rotate(-24 136 212)">
+              <circle cx="136" cy="212" r="26" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="108" y="212" width="56" height="29" fill="#20A4BA"/>
+              <line x1="108" y1="212" x2="164" y2="212" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="136" cy="212" r="26" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="136" cy="212" r="26" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-2" style="transform-origin: 182px 222px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip8)" transform="rotate(-12 182 222)">
+              <circle cx="182" cy="222" r="26" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="154" y="222" width="56" height="29" fill="#4B9E08"/>
+              <line x1="154" y1="222" x2="210" y2="222" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="182" cy="222" r="26" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="182" cy="222" r="26" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-3" style="transform-origin: 230px 220px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip9)" transform="rotate(15 230 220)">
+              <circle cx="230" cy="220" r="26" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="202" y="220" width="56" height="29" fill="#ED7D95"/>
+              <line x1="202" y1="220" x2="258" y2="220" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="230" cy="220" r="26" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="230" cy="220" r="26" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <g class="capsule-anim-1" style="transform-origin: 276px 210px;" filter="url(#paperCapsuleShadow)">
+            <g clip-path="url(#pCapClip10)" transform="rotate(24 276 210)">
+              <circle cx="276" cy="210" r="26" fill="#FAF6EE" fill-opacity="0.88"/>
+              <rect x="248" y="210" width="56" height="29" fill="#F7D117"/>
+              <line x1="248" y1="210" x2="304" y2="210" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+              <circle cx="276" cy="210" r="26" fill="url(#paperGrainPattern)"/>
+            </g>
+            <circle cx="276" cy="210" r="26" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.2"/>
+          </g>
+
+          <!-- トレーシングペーパー風ドームの反射・紙ハイライト -->
+          <circle cx="207" cy="162" r="111" fill="url(#tracingPaperDome)" pointer-events="none"/>
+          <path d="M 122 142 A 92 92 0 0 1 182 78 L 194 94 A 72 72 0 0 0 144 148 Z"
+                fill="rgba(255,255,255,0.52)" pointer-events="none"/>
+          <circle cx="207" cy="162" r="111" fill="none" stroke="#FAF6EE" stroke-width="2" pointer-events="none"/>
+
+          <!-- =========================================================
+               3. 中央の切り絵POPラベル台紙（iOS Safariズレ防止・純粋SVG描画）
+               ========================================================= -->
+          <g filter="url(#paperLayerShadow)">
+            <!-- 1層目：外枠厚紙プレート -->
+            <path d="M 148 118 L 266 118 Q 266 127 275 127 L 275 185 Q 266 185 266 194 L 148 194 Q 148 185 139 185 L 139 127 Q 148 127 148 118 Z"
+                  fill="#FAF6EE" stroke="#C5B9A4" stroke-width="1.4"/>
+            <!-- 2層目：内枠厚紙プレート -->
+            <path d="M 152 123 L 262 123 Q 262 130 269 130 L 269 182 Q 262 182 262 189 L 152 189 Q 152 182 145 182 L 145 130 Q 152 130 152 123 Z"
+                  fill="#F3ECE0" stroke="#9E927E" stroke-width="1" stroke-dasharray="4 3"/>
+            <path d="M 148 118 L 266 118 Q 266 127 275 127 L 275 185 Q 266 185 266 194 L 148 194 Q 148 185 139 185 L 139 127 Q 148 127 148 118 Z"
+                  fill="url(#paperGrainPattern)" pointer-events="none"/>
+
+            <!-- 表紙サムネイル（純粋SVG要素：foreignObject完全廃止） -->
+            <rect id="gachaPopCoverBg" x="188" y="131" width="38" height="26" rx="7" fill="#20A4BA"/>
+            <image id="gachaPopCoverImage" x="188" y="131" width="38" height="26"
+                   preserveAspectRatio="xMidYMid slice"
+                   clip-path="url(#gachaPopCoverClip)"
+                   visibility="hidden"/>
+            <g id="gachaPopCoverIcon" transform="translate(197, 134) scale(0.83)" fill="#FFFFFF"></g>
+
+            <!-- タイトル表示（純粋SVG text要素：中央揃え） -->
+            <text id="gachaPopTopTitle" x="207" y="173" text-anchor="middle"
+                  font-size="13" font-weight="900" fill="#3D3832">運動習慣ガチャ</text>
+          </g>
+
+          <!-- =========================================================
+               4. 上部ペーパークラフト・サーカス屋根キャップ（段重ね＆スカラップ縁）
+               ========================================================= -->
+          <g filter="url(#paperLayerShadow)">
+            <path d="M 118 68 C 134 24, 280 24, 296 68 Z" fill="#FAF6EE" stroke="#C5B9A4" stroke-width="1.2"/>
+            <path d="M 146 68 C 156 34, 178 26, 192 24 L 182 68 Z" fill="#F23814"/>
+            <path d="M 201 23 C 205 23, 209 23, 213 23 L 222 68 L 192 68 Z" fill="#F23814"/>
+            <path d="M 222 24 C 236 26, 258 34, 268 68 L 232 68 Z" fill="#F23814"/>
+            <ellipse cx="207" cy="21" rx="16" ry="7" fill="#F2ECE0" stroke="#C5B9A4" stroke-width="1.2"/>
+
+            <path d="M 116 74 Q 129 90 142 74 Q 155 90 168 74 Q 181 90 194 74 Q 207 90 220 74 Q 233 90 246 74 Q 259 90 272 74 Q 285 90 298 74 L 298 68 L 116 68 Z"
+                  fill="#F23814" stroke="#FAF6EE" stroke-width="1.5"/>
+
+            <rect x="112" y="56" width="190" height="18" rx="4" fill="#EFE7D6" stroke="#C5B9A4" stroke-width="1.3"/>
+            <circle cx="131" cy="65" r="4.5" fill="#D5C7AE" stroke="#FAF6EE" stroke-width="1.2"/>
+            <circle cx="156" cy="65" r="4.5" fill="#D5C7AE" stroke="#FAF6EE" stroke-width="1.2"/>
+            <circle cx="181" cy="65" r="4.5" fill="#D5C7AE" stroke="#FAF6EE" stroke-width="1.2"/>
+            <circle cx="207" cy="65" r="4.5" fill="#D5C7AE" stroke="#FAF6EE" stroke-width="1.2"/>
+            <circle cx="233" cy="65" r="4.5" fill="#D5C7AE" stroke="#FAF6EE" stroke-width="1.2"/>
+            <circle cx="258" cy="65" r="4.5" fill="#D5C7AE" stroke="#FAF6EE" stroke-width="1.2"/>
+            <circle cx="283" cy="65" r="4.5" fill="#D5C7AE" stroke="#FAF6EE" stroke-width="1.2"/>
+            <path d="M 112 20 L 302 20 L 302 88 L 112 88 Z" fill="url(#paperGrainPattern)" pointer-events="none"/>
+          </g>
+
+          <!-- =========================================================
+               5. 下部ペーパークラフト筐体（レッド×ティール色画用紙の多層構造＋コイン投入口）
+               ========================================================= -->
+          <g filter="url(#paperDeepShadow)">
+            <polygon points="104,264 310,264 300,278 114,278" fill="#F2ECE0" stroke="#C5B9A4" stroke-width="1.3"/>
+            <polygon points="116,278 298,278 320,454 94,454" fill="#F23814" stroke="#B82408" stroke-width="1.2"/>
+            <polygon points="122,283 292,283 313,448 101,448" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+            <polygon points="154,278 260,278 266,454 148,454" fill="#20A4BA" stroke="#157485" stroke-width="1.2"/>
+            <polygon points="159,283 255,283 260,448 154,448" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+            <circle cx="164" cy="288" r="2.6" fill="#FAF6EE" opacity="0.9"/>
+            <text x="207" y="299" text-anchor="middle" font-size="13" font-weight="900" fill="#FAF6EE" letter-spacing="1">回す</text>
+
+            <g transform="translate(263, 324)">
+              <rect x="0" y="0" width="26" height="44" rx="5" fill="#FAF6EE" stroke="#8E8473" stroke-width="1.3"/>
+              <circle cx="13" cy="14" r="9.5" fill="#F7D117" stroke="#5C4D26" stroke-width="1.3"/>
+              <rect x="11.6" y="8" width="2.8" height="12" rx="1.4" fill="#3D3832"/>
+              <rect x="6.5" y="28" width="13" height="8" rx="2.5" fill="#20A4BA" stroke="#157485" stroke-width="1.2"/>
+            </g>
+
+            <path d="M 176 454 L 176 414 A 31 31 0 0 1 238 414 L 238 454 Z" fill="#FAF6EE" stroke="#C5B9A4" stroke-width="1.5"/>
+            <path d="M 182 454 L 182 416 A 25 25 0 0 1 232 416 L 232 454 Z" fill="#3D3226" filter="url(#paperInnerWell)"/>
+            <path d="M 182 448 L 232 448 L 240 462 Q 207 468 174 462 Z" fill="#EFE7D6" stroke="#B8AC96" stroke-width="1.2"/>
+
+            <polygon points="84,454 330,454 336,464 78,464" fill="#FAF6EE" stroke="#C5B9A4" stroke-width="1.2"/>
+            <polygon points="78,464 336,464 332,474 82,474" fill="#F23814" stroke="#B82408" stroke-width="1.2"/>
+
+            <rect x="78" y="264" width="258" height="210" fill="url(#paperGrainPattern)" pointer-events="none"/>
+          </g>
+
+          <!-- =========================================================
+               6. 中央・多層切り絵回転ハンドル
+               ========================================================= -->
+          <g id="gachaHandleGroup" onclick="spinGacha()" style="cursor: pointer;" filter="url(#paperLayerShadow)">
+            <path d="M 157 346 A 50 50 0 0 1 174 308" fill="none" stroke="#FAF6EE" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="178,304 166,306 175,316" fill="#FAF6EE"/>
+            <path d="M 257 346 A 50 50 0 0 1 240 384" fill="none" stroke="#FAF6EE" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="236,388 248,386 239,376" fill="#FAF6EE"/>
+
+            <circle cx="207" cy="346" r="44" fill="#FAF6EE" stroke="#C5B9A4" stroke-width="1.5"/>
+            <circle cx="207" cy="346" r="36" fill="#EFE7D6" stroke="#B8AC96" stroke-width="1.2"/>
+            <circle cx="207" cy="346" r="31" fill="#E3DAC8" stroke="#9E927E" stroke-width="1" stroke-dasharray="3 2.5"/>
+
+            <g class="gacha-knob-bar" style="transform-origin: 207px 346px;">
+              <rect x="169" y="337" width="76" height="18" rx="9" fill="#FAF6EE" stroke="#B8AC96" stroke-width="1.3"/>
+              <rect x="173" y="340" width="68" height="12" rx="6" fill="#E7DEC9"/>
+              <line x1="178" y1="346" x2="236" y2="346" stroke="rgba(142,132,115,0.45)" stroke-width="1.2" stroke-dasharray="3 2"/>
+            </g>
+
+            <g transform="translate(248, 294) rotate(12)">
+              <rect x="0" y="0" width="58" height="24" rx="4" fill="#FAF6EE" stroke="#B8AC96" stroke-width="1.2"/>
+              <rect x="2.5" y="2.5" width="53" height="19" rx="2.5" fill="none" stroke="#9E927E" stroke-width="0.9" stroke-dasharray="3 2"/>
+              <text x="29" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#3D3832">タップ!</text>
+              <path d="M -2 14 Q -14 14 -20 20" fill="none" stroke="#3D3832" stroke-width="1.8" stroke-linecap="round"/>
+              <polygon points="-23,22 -15,21 -20,15" fill="#3D3832"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 右下フローティング＋ボタン（つくる画面へ遷移） -->
+      <button onclick="openNewGachaCreator()" aria-label="新しいガチャをつくる"
+              class="absolute bottom-[96px] right-6 w-[56px] h-[56px] rounded-full bg-[#20A4BA] border-[2px] border-[#FAF6EE] text-white flex items-center justify-center shadow-lg active:scale-90 transition z-20 cursor-pointer">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- =========================================================
+         画面4: チャット（LINE風トーク一覧 ＆ 個別トーク画面）
+         ========================================================= -->
+    <section id="screen-aimanager" class="hidden flex-1 flex flex-col overflow-hidden relative">
+      <!-- ① トーク一覧ビュー -->
+      <div id="chatListView" class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-5 pt-2 pb-2 shrink-0">
+          <h1 class="text-[22px] font-extrabold tracking-wide text-[#3D3832]">トーク</h1>
+          <button onclick="navigateTo('mypage')"
+                  class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[#3D3832] shadow-xs active:scale-95 transition cursor-pointer">
+            ＋ グループ作成
+          </button>
+        </div>
+
+        <div class="px-5 pb-2.5 shrink-0 space-y-2">
+          <div class="relative">
+            <input id="chatSearchInput" type="text" placeholder="トークルーム・メッセージ検索"
+                   oninput="renderChatRoomList()"
+                   class="paper-input w-full h-[38px] pl-9 pr-3.5 text-[12.5px] font-bold text-[#3D3832] placeholder-[#9E9382]" />
+            <svg class="w-4 h-4 text-[#8E8473] absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+            </svg>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="chatFilterTabs">
+            <button type="button" onclick="setChatFilter('all')" data-filter="all"
+                    class="chat-filter-pill px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#20A4BA] text-white shrink-0 cursor-pointer">
+              すべて
+            </button>
+            <button type="button" onclick="setChatFilter('ai')" data-filter="ai"
+                    class="chat-filter-pill px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#FAF6EE] text-[#3D3832] shrink-0 cursor-pointer">
+              AI
+            </button>
+            <button type="button" onclick="setChatFilter('group')" data-filter="group"
+                    class="chat-filter-pill px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#FAF6EE] text-[#3D3832] shrink-0 cursor-pointer">
+              グループ
+            </button>
+            <button type="button" onclick="setChatFilter('friend')" data-filter="friend"
+                    class="chat-filter-pill px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#FAF6EE] text-[#3D3832] shrink-0 cursor-pointer">
+              友だち
+            </button>
+          </div>
+        </div>
+
+        <div id="chatRoomsListContainer" class="flex-1 inner-scroll px-5 space-y-2.5 pb-24"></div>
+      </div>
+
+      <!-- ② 個別チャットルームビュー -->
+      <div id="chatRoomView" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-4 pt-2 pb-2.5 shrink-0 border-b border-[#8E8473]/25 bg-[#E7CD95]/90 backdrop-blur-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="backToChatList()" class="back-btn" aria-label="トーク一覧へ戻る">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+              </svg>
+            </button>
+            <div class="min-w-0">
+              <h2 id="activeChatRoomName" class="text-[17px] font-extrabold text-[#3D3832] truncate">AIマネージャー</h2>
+              <p id="activeChatRoomSub" class="text-[10.5px] font-bold text-[#6E665C] truncate">行動サポートAI</p>
+            </div>
+          </div>
+          <button onclick="shareCurrentGachaInChat()"
+                  class="text-[10.5px] font-extrabold px-2.5 py-1 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[#20A4BA] shrink-0 active:scale-95 transition cursor-pointer">
+            🎯 ガチャ共有
+          </button>
+        </div>
+
+        <div id="chatMessagesArea" class="flex-1 inner-scroll px-4 pt-3 space-y-3 pb-40"></div>
+
+        <div id="chatPlusDrawer" class="hidden absolute bottom-[136px] left-4 right-4 paper-card p-3 z-30 shadow-lg">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-extrabold text-[#3D3832]">クイック送信</span>
+            <button onclick="toggleChatPlusDrawer(false)" class="text-[11px] font-bold text-[#7A7267] px-1 cursor-pointer">✕</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-2.5">
+            <button onclick="shareCurrentGachaInChat(); toggleChatPlusDrawer(false);"
+                    class="stitch-btn btn-teal h-[36px] text-[11.5px] gap-1">
+              <span>🎯</span><span>お題ガチャをシェア</span>
+            </button>
+            <button onclick="sendQuickStamp('🎉 達成おめでとう！すごい！'); toggleChatPlusDrawer(false);"
+                    class="stitch-btn btn-green h-[36px] text-[11.5px] gap-1">
+              <span>🎉</span><span>達成お祝いスタンプ</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button onclick="sendQuickStamp('🔥 今日も一緒に頑張ろう！'); toggleChatPlusDrawer(false);"
+                    class="px-2.5 py-1 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[11px] font-bold text-[#3D3832] shrink-0 cursor-pointer">
+              🔥 頑張ろう！
+            </button>
+            <button onclick="sendQuickStamp('👏 ナイスファイト！'); toggleChatPlusDrawer(false);"
+                    class="px-2.5 py-1 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[11px] font-bold text-[#3D3832] shrink-0 cursor-pointer">
+              👏 ナイス！
+            </button>
+            <button onclick="sendQuickStamp('☕ 無理せず休憩もしようね'); toggleChatPlusDrawer(false);"
+                    class="px-2.5 py-1 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[11px] font-bold text-[#3D3832] shrink-0 cursor-pointer">
+              ☕ 休憩しよう
+            </button>
+          </div>
+        </div>
+
+        <div class="absolute bottom-[86px] left-0 right-0 px-3.5 flex items-center gap-2 z-20">
+          <button onclick="toggleChatPlusDrawer()" aria-label="メニューを開く"
+                  class="w-[42px] h-[42px] rounded-full bg-[#FAF6EE] border-[1.5px] border-[#8E8473] text-[#3D3832] flex items-center justify-center shadow-xs active:scale-95 transition shrink-0 cursor-pointer font-extrabold text-[20px]">
+            ＋
+          </button>
+          <input id="aiChatInput" type="text" placeholder="Aa（メッセージを入力）"
+                 onkeydown="if(!event.isComposing && event.keyCode !== 229 && event.key === 'Enter'){ event.preventDefault(); sendAiChatMessage(); }"
+                 class="paper-input flex-1 h-[44px] px-4 text-[13.5px] font-medium text-[#3D3832] placeholder-[#9E9382]" />
+          <button onclick="sendAiChatMessage()" aria-label="送信"
+                  class="w-[44px] h-[44px] rounded-full bg-[#F23814] border-[1.5px] border-[#9E240C] text-white flex items-center justify-center shadow-md active:scale-95 transition shrink-0 cursor-pointer">
+            <svg class="w-5 h-5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M3 20v-6l8-2-8-2V4l19 8-19 8z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面5: マイガチャ画面
+         ========================================================= -->
+    <section id="screen-mygacha" class="hidden screen-scroll px-5 pt-2 relative">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <button onclick="navigateTo('timeline')" class="back-btn" aria-label="戻る">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </button>
+          <h1 class="text-[21px] font-extrabold text-[#3D3832]">My ガチャ</h1>
+        </div>
+
+        <div class="flex bg-[#FAF6EE] border border-[#8E8473] rounded-full p-0.5 text-[11px] font-bold">
+          <button id="tabMyGachaList" onclick="switchMyGachaTab('list')" class="px-2.5 py-1 rounded-full bg-[#20A4BA] text-white transition">
+            ガチャ一覧
+          </button>
+          <button id="tabMyGachaHistory" onclick="switchMyGachaTab('history')" class="px-2.5 py-1 rounded-full text-[#7A7267] transition">
+            達成履歴
+          </button>
+        </div>
+      </div>
+
+      <div id="myGachaGrid" class="grid grid-cols-2 gap-x-4 gap-y-5 pt-2 pb-16"></div>
+      <div id="myGachaHistoryView" class="hidden space-y-3 pb-16"></div>
+
+      <button onclick="openNewGachaCreator()" aria-label="新しいガチャをつくる"
+              class="absolute bottom-[96px] right-6 w-[56px] h-[56px] rounded-full bg-[#20A4BA] border-[1.5px] border-[#157485] text-white flex items-center justify-center shadow-lg active:scale-90 transition z-20 cursor-pointer">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- =========================================================
+         画面6: ガチャ作成画面
+         ========================================================= -->
+    <section id="screen-tukuru" class="hidden screen-scroll px-5 pt-2">
+      <div class="flex items-center gap-3 mb-4">
+        <button onclick="navigateTo('mygacha')" class="back-btn" aria-label="戻る">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h1 id="tukuruScreenTitle" class="text-[21px] font-extrabold text-[#3D3832]">つくる</h1>
+      </div>
+
+      <div class="mb-4">
+        <label for="newGachaTitle" class="block text-[13px] font-extrabold text-[#3D3832] mb-1.5">題名</label>
+        <div class="relative">
+          <input id="newGachaTitle" type="text" maxlength="30" placeholder="例：朝活チャレンジガチャ"
+                 oninput="document.getElementById('titleCharCount').textContent = this.value.length + '/30'"
+                 class="paper-input w-full h-[46px] px-4 pr-14 text-[14px] font-bold text-[#3D3832] placeholder-[#9E9382]" />
+          <span id="titleCharCount" class="absolute right-3.5 top-3.5 text-[11px] font-bold text-[#7A7267]">0/30</span>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="block text-[13px] font-extrabold text-[#3D3832]">表紙</label>
+          <label for="gachaCoverImageInput"
+                 class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-[#20A4BA] text-white border border-[#157485] cursor-pointer active:scale-95 transition shadow-2xs">
+            📷 自分の画像を選択
+          </label>
+          <input id="gachaCoverImageInput" type="file" accept="image/*" class="hidden" onchange="handleGachaCoverImageUpload(event)" />
+        </div>
+        <div id="gachaCustomCoverPreviewWrap" class="hidden paper-card p-2.5 mb-2 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="gachaCustomCoverPreviewImg" src="" alt="選択中の表紙画像" class="w-14 h-14 rounded-xl object-cover border border-[#8E8473] shrink-0" />
+            <div class="min-w-0">
+              <p class="text-[12px] font-extrabold text-[#3D3832]">カスタム表紙画像を設定中</p>
+              <p class="text-[10.5px] font-bold text-[#7A7267]">コレクション一覧に表示されます</p>
+            </div>
+          </div>
+          <button type="button" onclick="clearGachaCustomCoverImage()" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#F23814] text-white shrink-0 cursor-pointer">
+            解除
+          </button>
+        </div>
+        <div class="paper-card p-3 flex items-center justify-between gap-2" id="coverPicker"></div>
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-[13px] font-extrabold text-[#3D3832] mb-1.5">景品</label>
+        <div id="addedPrizesList" class="space-y-2 mb-3"></div>
+
+        <div class="paper-card p-4 space-y-3.5">
+          <input id="newPrizeName" type="text" placeholder="景品の名前（例：スクワット20回）"
+                 class="paper-input w-full h-[42px] px-3.5 text-[13px] font-bold text-[#3D3832] placeholder-[#9E9382]" />
+
+          <div class="flex items-center gap-3">
+            <span class="text-[13px] font-extrabold text-[#3D3832] w-11 shrink-0">色</span>
+            <div class="flex items-center gap-2.5 flex-wrap" id="prizeColorPicker"></div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-[13px] font-extrabold text-[#3D3832] w-11 shrink-0">レベル</span>
+            <div class="flex items-center gap-2" id="prizeLevelPicker">
+              <button type="button" onclick="selectPrizeLevel('簡単')" data-level="簡単"
+                      class="level-pill px-4 py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#F23814] text-white transition">
+                簡単
+              </button>
+              <button type="button" onclick="selectPrizeLevel('普通')" data-level="普通"
+                      class="level-pill px-4 py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#DDD6C8] text-[#3D3832] transition">
+                普通
+              </button>
+              <button type="button" onclick="selectPrizeLevel('難しい')" data-level="難しい"
+                      class="level-pill px-4 py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#DDD6C8] text-[#3D3832] transition">
+                難しい
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <button type="button" onclick="addPrizeItem()" class="stitch-btn btn-green px-6 h-[38px] text-[13px]">
+              ＋追加
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-5 mb-6">
+        <span class="text-[13px] font-extrabold text-[#3D3832]">公開</span>
+        <button id="publicToggleBtn" type="button" onclick="togglePublicSwitch()" aria-pressed="true"
+                class="w-[56px] h-[30px] rounded-full bg-[#4B9E08] border border-[#3A7A06] p-0.5 flex items-center justify-end transition-all cursor-pointer">
+          <span class="w-[24px] h-[24px] rounded-full bg-[#FAF7F0] shadow-xs block"></span>
+        </button>
+      </div>
+
+      <div class="flex justify-center pb-6">
+        <button type="button" onclick="saveNewGacha()" class="stitch-btn btn-teal w-[200px] h-[52px] text-[19px]">
+          保存！
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面7: 期限アラート画面
+         ========================================================= -->
+    <section id="screen-limit" class="hidden screen-scroll px-5 pt-2 flex flex-col items-center">
+      <div class="flex items-center gap-3 w-full mb-5">
+        <button onclick="navigateTo('timeline')" class="back-btn" aria-label="戻る">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h1 class="text-[20px] font-extrabold text-[#3D3832]">期限が近づいています</h1>
+      </div>
+
+      <div class="paper-card w-full max-w-[335px] px-6 py-8 flex flex-col items-center text-center mb-6">
+        <p id="limitTaskDeadline" class="text-[18px] font-extrabold text-[#B85346] mb-5">期日 12月 31日</p>
+        <div id="limitTaskIconBox" class="w-[154px] h-[88px] rounded-[18px] bg-[#20A4BA] flex items-center justify-center shadow-sm mb-5 text-white"></div>
+        <h2 id="limitTaskTitle" class="text-[19px] font-extrabold text-[#2D2924]">毎日15分ウォーキング</h2>
+      </div>
+
+      <p class="text-[15px] font-extrabold text-[#3D3832] mb-4">延長しますか？</p>
+
+      <div class="flex flex-col items-center gap-4 w-full max-w-[210px]">
+        <button onclick="extendTaskDeadline()" class="stitch-btn btn-green w-full h-[50px] text-[18px]">
+          延長
+        </button>
+        <button onclick="navigateTo('akirameru')" class="stitch-btn btn-red w-full h-[50px] text-[18px] gap-1.5">
+          <span>諦める</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面8: 諦め・振り返り画面
+         ========================================================= -->
+    <section id="screen-akirameru" class="hidden screen-scroll px-5 pt-2">
+      <div class="flex items-center gap-3 mb-4">
+        <button onclick="navigateTo('limit')" class="back-btn" aria-label="戻る">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h1 class="text-[20px] font-extrabold text-[#3D3832]">諦めますか？</h1>
+      </div>
+
+      <p class="text-[11px] font-bold text-[#7A7267] mb-3">
+        ※ 次のチャレンジにつなげるため、3項目すべて入力すると確定できます。
+      </p>
+
+      <div class="space-y-4 mb-6">
+        <div>
+          <label for="reflectWhy" class="block text-[13px] font-extrabold text-[#3D3832] mb-1">なぜ（期限までに終わらなかった理由）</label>
+          <div class="relative">
+            <textarea id="reflectWhy" rows="3" oninput="validateReflectionForm()"
+                      placeholder="例：帰宅後に疲れてしまい、時間が確保できなかった"
+                      class="paper-input w-full p-3.5 pr-9 text-[13px] font-medium text-[#3D3832] resize-none"></textarea>
+            <span id="dotWhy" class="absolute top-3 right-3 w-4 h-4 rounded-full bg-[#DDD6C8] border border-[#8E8473] transition-colors"></span>
+          </div>
+        </div>
+
+        <div>
+          <label for="reflectImprove" class="block text-[13px] font-extrabold text-[#3D3832] mb-1">改善点（次回改善できるところ）</label>
+          <div class="relative">
+            <textarea id="reflectImprove" rows="3" oninput="validateReflectionForm()"
+                      placeholder="例：夜ではなく朝の出勤前に5分だけやるようにする"
+                      class="paper-input w-full p-3.5 pr-9 text-[13px] font-medium text-[#3D3832] resize-none"></textarea>
+            <span id="dotImprove" class="absolute top-3 right-3 w-4 h-4 rounded-full bg-[#DDD6C8] border border-[#8E8473] transition-colors"></span>
+          </div>
+        </div>
+
+        <div>
+          <label for="reflectLesson" class="block text-[13px] font-extrabold text-[#3D3832] mb-1">反省点（今回の振り返り）</label>
+          <div class="relative">
+            <textarea id="reflectLesson" rows="3" oninput="validateReflectionForm()"
+                      placeholder="例：最初からハードルを高く設定しすぎてしまった"
+                      class="paper-input w-full p-3.5 pr-9 text-[13px] font-medium text-[#3D3832] resize-none"></textarea>
+            <span id="dotLesson" class="absolute top-3 right-3 w-4 h-4 rounded-full bg-[#DDD6C8] border border-[#8E8473] transition-colors"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center pb-6">
+        <button id="confirmGiveUpBtn" onclick="submitGiveUp()" class="stitch-btn btn-red w-[200px] h-[52px] text-[19px] opacity-45">
+          諦める
+        </button>
+        <p id="reflectionValidationMsg" class="text-[11px] font-bold text-[#F23814] mt-2 h-4"></p>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         画面9: マイページ画面
+         ========================================================= -->
+    <section id="screen-mypage" class="hidden screen-scroll px-5 pt-2">
+      <div class="flex items-center justify-between mb-4">
+        <h1 class="text-[22px] font-extrabold tracking-wide text-[#3D3832]">マイページ</h1>
+        <button onclick="openEditProfileModal()"
+                class="text-[11px] font-bold px-3 py-1 rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[#3D3832] shadow-xs active:scale-95 transition cursor-pointer">
+          ✎ プロフィール編集
+        </button>
+      </div>
+
+      <div class="paper-card p-4 mb-5 relative">
+        <div class="flex items-center gap-3.5 mb-3.5">
+          <label for="profileAvatarImageInput" id="profileAvatarBox" title="タップしてプロフィール画像を変更"
+                 class="relative w-[62px] h-[62px] rounded-full bg-[#20A4BA] border-2 border-[#8E8473] flex items-center justify-center text-white shrink-0 shadow-xs cursor-pointer overflow-hidden group">
+            <img id="profileAvatarImg" src="" alt="プロフィールアイコン" class="hidden w-full h-full object-cover" />
+            <svg id="profileAvatarDefaultSvg" class="w-8 h-8 fill-current" viewBox="0 0 24 24">
+              <circle cx="12" cy="7.5" r="4"/>
+              <path d="M4.5 20.5c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7H4.5z"/>
+            </svg>
+            <span class="absolute bottom-0 inset-x-0 bg-black/45 text-[9px] font-extrabold text-white text-center py-0.5 leading-none">
+              📷
+            </span>
+          </label>
+          <input id="profileAvatarImageInput" type="file" accept="image/*" class="hidden" onchange="handleProfileAvatarImageUpload(event)" />
+
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <h2 id="profileDisplayName" class="text-[17px] font-extrabold text-[#2D2924] truncate">チャレンジャー翔太</h2>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#F7D117] text-[#3D3832] border border-[#9C7A08]/40 shrink-0">
+                Lv.5
+              </span>
+            </div>
+            <p id="profileUserId" class="text-[12px] font-bold text-[#7A7267] mt-0.5">ID: @shota_gacha2026</p>
+            <p id="profileBio" class="text-[11.5px] font-medium text-[#5C554C] mt-1 truncate">
+              毎朝15分の小さな習慣をコツコツ継続中！
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="copyAccountInviteLink()" class="stitch-btn btn-teal h-[40px] text-[12px] gap-1">
+            <span>🔗</span>
+            <span>アカウント共有</span>
+          </button>
+          <button onclick="openAccountQrModal()" class="stitch-btn btn-green h-[40px] text-[12px] gap-1">
+            <span>▣</span>
+            <span>QRコード表示</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-[18px] font-extrabold text-[#3D3832]">友達とグループ</h2>
+          <button onclick="openCreateGroupModal()"
+                  class="stitch-btn btn-teal px-3.5 h-[32px] text-[11px]">
+            ＋ グループ作成
+          </button>
+        </div>
+        <div id="groupsListContainer" class="space-y-3"></div>
+      </div>
+
+      <div class="mb-4">
+        <h2 class="text-[18px] font-extrabold text-[#3D3832] mb-2.5">アプリ・通知設定</h2>
+        <div class="paper-card p-4 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[13.5px] font-extrabold text-[#3D3832]">期限リマインド通知</p>
+              <p class="text-[11px] font-bold text-[#7A7267]">期日の24時間前にアラートでお知らせ</p>
+            </div>
+            <button id="reminderToggleBtn" type="button" onclick="toggleReminderSetting()" aria-pressed="true"
+                    class="w-[52px] h-[28px] rounded-full bg-[#4B9E08] border border-[#3A7A06] p-0.5 flex items-center justify-end transition-all cursor-pointer shrink-0">
+              <span class="w-[22px] h-[22px] rounded-full bg-[#FAF7F0] shadow-xs block"></span>
+            </button>
+          </div>
+
+          <div class="border-t border-dashed border-[#C7BFA8]"></div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[13.5px] font-extrabold text-[#3D3832]">グループ達成シェア</p>
+              <p class="text-[11px] font-bold text-[#7A7267]">お題達成時にグループメンバーへ通知</p>
+            </div>
+            <button id="groupShareToggleBtn" type="button" onclick="toggleGroupShareSetting()" aria-pressed="true"
+                    class="w-[52px] h-[28px] rounded-full bg-[#4B9E08] border border-[#3A7A06] p-0.5 flex items-center justify-end transition-all cursor-pointer shrink-0">
+              <span class="w-[22px] h-[22px] rounded-full bg-[#FAF7F0] shadow-xs block"></span>
+            </button>
+          </div>
+
+          <div class="border-t border-dashed border-[#C7BFA8]"></div>
+
+          <div>
+            <p class="text-[13.5px] font-extrabold text-[#3D3832] mb-2">AIマネージャーの口調</p>
+            <div class="grid grid-cols-3 gap-2" id="aiTonePicker">
+              <button type="button" onclick="selectAiTone('やさしい')" data-tone="やさしい"
+                      class="ai-tone-pill py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#F23814] text-white transition cursor-pointer">
+                やさしい
+              </button>
+              <button type="button" onclick="selectAiTone('スパルタ')" data-tone="スパルタ"
+                      class="ai-tone-pill py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#DDD6C8] text-[#3D3832] transition cursor-pointer">
+                スパルタ
+              </button>
+              <button type="button" onclick="selectAiTone('論理的')" data-tone="論理的"
+                      class="ai-tone-pill py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#DDD6C8] text-[#3D3832] transition cursor-pointer">
+                論理的
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         モーダル: お品書き（ガチャ排出ラインナップ一覧）モーダル
+         ========================================================= -->
+    <div id="modal-oshinagaki" class="hidden absolute inset-0 bg-black/45 z-50 flex items-center justify-center px-5 pb-10">
+      <div class="paper-card modal-pop w-full max-w-[345px] p-5">
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[18px]">📋</span>
+            <h3 id="oshinagakiTitle" class="text-[18px] font-extrabold text-[#3D3832]">運動習慣ガチャのお品書き</h3>
+          </div>
+          <button type="button" onclick="closeModal('modal-oshinagaki')" class="text-[#7A7267] font-extrabold text-[16px] px-1.5 cursor-pointer">
+            ✕
+          </button>
+        </div>
+        <p id="oshinagakiSub" class="text-[11.5px] font-bold text-[#7A7267] mb-3.5">
+          このガチャに入っている全3種のお題一覧
+        </p>
+
+        <div id="oshinagakiList" class="space-y-2.5 max-h-[290px] inner-scroll pr-1 mb-4"></div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="closeModal('modal-oshinagaki'); openEditGacha(state.activeGachaId);"
+                  class="stitch-btn btn-green h-[42px] text-[12.5px]">
+            お題を編集
+          </button>
+          <button type="button" onclick="closeModal('modal-oshinagaki')"
+                  class="stitch-btn btn-teal h-[42px] text-[12.5px]">
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         モーダル: ガチャ結果画面
+         ========================================================= -->
+    <div id="modal-gacha-result" class="hidden absolute inset-0 bg-black/45 z-50 flex items-center justify-center px-6 pb-10">
+      <div class="paper-card modal-pop w-full max-w-[335px] px-6 py-7 flex flex-col items-center text-center relative">
+        <div class="mb-4 drop-shadow-xs">
+          <svg width="76" height="76" viewBox="0 0 100 100">
+            <polygon points="50,4 61,24 83,16 78,39 98,50 78,61 83,84 61,76 50,96 39,76 17,84 22,61 2,50 22,39 17,16 39,24"
+                     fill="#F21B0C" />
+            <circle cx="50" cy="50" r="20" fill="#FAF7F0" />
+          </svg>
+        </div>
+
+        <div id="resultIconBox" class="w-[164px] h-[94px] rounded-[18px] bg-[#20A4BA] flex items-center justify-center shadow-sm mb-4 text-white">
+          <div id="resultIconSvg"></div>
+        </div>
+
+        <h2 id="resultPrizeTitle" class="text-[19px] font-extrabold text-[#2D2924] leading-snug mb-1">
+          朝15分ウォーキング
+        </h2>
+        <p id="resultPrizeLevel" class="text-[12.5px] font-bold text-[#7A7267] mb-6">
+          レベル：簡単
+        </p>
+
+        <div class="grid grid-cols-2 gap-3 w-full">
+          <button onclick="retryGacha()" class="stitch-btn btn-teal h-[44px] text-[14px]">
+            もう1回
+          </button>
+          <button onclick="proceedToAiManager()" class="stitch-btn btn-red h-[44px] text-[14px]">
+            次へ
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         モーダル: アカウントQRコード共有モーダル
+         ========================================================= -->
+    <div id="modal-account-qr" class="hidden absolute inset-0 bg-black/45 z-50 flex items-center justify-center px-6 pb-10">
+      <div class="paper-card modal-pop w-full max-w-[330px] p-6 flex flex-col items-center text-center">
+        <h3 class="text-[18px] font-extrabold text-[#3D3832] mb-1">アカウントを共有</h3>
+        <p class="text-[11.5px] font-bold text-[#7A7267] mb-4">QRコードを読み取って友達とつながろう</p>
+
+        <div class="bg-[#FAF7F0] p-4 rounded-2xl border-2 border-[#8E8473] mb-3 shadow-inner">
+          <svg width="148" height="148" viewBox="0 0 120 120" class="text-[#2D2924]" fill="currentColor">
+            <path d="M10 10h30v30H10V10zm5 5v20h20V15H15zm5 5h10v10H20V20z"/>
+            <path d="M80 10h30v30H80V10zm5 5v20h20V15H85zm5 5h10v10H90V20z"/>
+            <path d="M10 80h30v30H10V80zm5 5v20h20V85H15zm5 5h10v10H20V90z"/>
+            <rect x="48" y="12" width="6" height="6"/><rect x="60" y="12" width="12" height="6"/>
+            <rect x="48" y="24" width="12" height="6"/><rect x="66" y="24" width="6" height="12"/>
+            <rect x="12" y="48" width="12" height="6"/><rect x="30" y="48" width="18" height="6"/>
+            <rect x="54" y="48" width="12" height="12"/><rect x="74" y="48" width="12" height="6"/>
+            <rect x="94" y="48" width="14" height="6"/><rect x="12" y="62" width="6" height="12"/>
+            <rect x="24" y="62" width="18" height="6"/><rect x="48" y="66" width="6" height="14"/>
+            <rect x="62" y="66" width="18" height="6"/><rect x="88" y="62" width="12" height="12"/>
+            <rect x="48" y="88" width="12" height="6"/><rect x="68" y="84" width="6" height="14"/>
+            <rect x="80" y="88" width="12" height="6"/><rect x="98" y="84" width="10" height="12"/>
+            <rect x="48" y="102" width="16" height="6"/><rect x="74" y="102" width="24" height="6"/>
+          </svg>
+        </div>
+
+        <p id="qrUserIdLabel" class="text-[13px] font-extrabold text-[#20A4BA] mb-5">@shota_gacha2026</p>
+
+        <div class="grid grid-cols-2 gap-2.5 w-full">
+          <button onclick="copyAccountInviteLink()" class="stitch-btn btn-teal h-[42px] text-[12px]">
+            リンクをコピー
+          </button>
+          <button onclick="closeModal('modal-account-qr')" class="stitch-btn btn-red h-[42px] text-[12px]">
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         モーダル: 新しいグループ作成モーダル
+         ========================================================= -->
+    <div id="modal-create-group" class="hidden absolute inset-0 bg-black/45 z-50 flex items-center justify-center px-5 pb-10">
+      <div class="paper-card modal-pop w-full max-w-[345px] p-5">
+        <h3 class="text-[18px] font-extrabold text-[#3D3832] mb-3">新しいグループを作成</h3>
+
+        <div class="space-y-3 mb-5">
+          <div>
+            <label for="newGroupNameInput" class="block text-[12px] font-extrabold text-[#3D3832] mb-1">グループ名</label>
+            <input id="newGroupNameInput" type="text" maxlength="20" placeholder="例：朝活チャレンジ部"
+                   class="paper-input w-full h-[42px] px-3.5 text-[13px] font-bold text-[#3D3832]" />
+          </div>
+
+          <div>
+            <label for="newGroupInviteInput" class="block text-[12px] font-extrabold text-[#3D3832] mb-1">招待する友達（IDまたは名前）</label>
+            <input id="newGroupInviteInput" type="text" placeholder="例：@hana_study, ケンタ"
+                   class="paper-input w-full h-[42px] px-3.5 text-[13px] font-bold text-[#3D3832]" />
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-extrabold text-[#3D3832] mb-1">共有するマイガチャ</label>
+            <select id="newGroupGachaSelect"
+                    class="paper-input w-full h-[42px] px-3 text-[13px] font-bold text-[#3D3832]">
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="closeModal('modal-create-group')" class="stitch-btn btn-red h-[42px] text-[13px]">
+            キャンセル
+          </button>
+          <button onclick="createNewGroup()" class="stitch-btn btn-green h-[42px] text-[13px]">
+            作成する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         モーダル: プロフィール編集モーダル
+         ========================================================= -->
+    <div id="modal-edit-profile" class="hidden absolute inset-0 bg-black/45 z-50 flex items-center justify-center px-5 pb-10">
+      <div class="paper-card modal-pop w-full max-w-[345px] p-5">
+        <h3 class="text-[18px] font-extrabold text-[#3D3832] mb-3">プロフィール編集</h3>
+
+        <div class="space-y-3 mb-5">
+          <div>
+            <label for="editProfileNameInput" class="block text-[12px] font-extrabold text-[#3D3832] mb-1">ユーザー名</label>
+            <input id="editProfileNameInput" type="text" maxlength="16"
+                   class="paper-input w-full h-[42px] px-3.5 text-[13px] font-bold text-[#3D3832]" />
+          </div>
+
+          <div>
+            <label for="editProfileBioInput" class="block text-[12px] font-extrabold text-[#3D3832] mb-1">ひとこと目標</label>
+            <input id="editProfileBioInput" type="text" maxlength="40"
+                   class="paper-input w-full h-[42px] px-3.5 text-[13px] font-bold text-[#3D3832]" />
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-extrabold text-[#3D3832] mb-1.5">プロフィール画像 / アバターカラー</label>
+            <div class="flex items-center gap-2 mb-2.5">
+              <label for="profileAvatarModalInput"
+                     class="stitch-btn btn-teal px-3.5 h-[34px] text-[11.5px] cursor-pointer">
+                📷 自分の画像を選ぶ
+              </label>
+              <button id="removeProfileImageBtn" type="button" onclick="clearProfileAvatarImage()"
+                      class="hidden px-3 h-[32px] rounded-full bg-[#FAF6EE] border border-[#8E8473] text-[11px] font-extrabold text-[#F23814] cursor-pointer">
+                画像を削除
+              </button>
+              <input id="profileAvatarModalInput" type="file" accept="image/*" class="hidden" onchange="handleProfileAvatarImageUpload(event)" />
+            </div>
+            <div class="flex items-center gap-2.5" id="avatarColorPicker"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="closeModal('modal-edit-profile')" class="stitch-btn btn-red h-[42px] text-[13px]">
+            閉じる
+          </button>
+          <button onclick="saveProfileEdit()" class="stitch-btn btn-teal h-[42px] text-[13px]">
+            保存する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         モーダル: ガチャ削除確認モーダル
+         ========================================================= -->
+    <div id="modal-delete-gacha" class="hidden absolute inset-0 bg-black/45 z-50 flex items-center justify-center px-6 pb-10">
+      <div class="paper-card modal-pop w-full max-w-[320px] p-5 text-center">
+        <div class="w-12 h-12 rounded-full bg-[#F23814]/15 text-[#F23814] flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6h10z"/>
+          </svg>
+        </div>
+        <h3 class="text-[17px] font-extrabold text-[#3D3832] mb-1.5">ガチャを削除しますか？</h3>
+        <p id="deleteGachaTargetName" class="text-[13px] font-bold text-[#6E665C] mb-5">
+          「運動習慣ガチャ」を削除します
+        </p>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="closeModal('modal-delete-gacha')" class="stitch-btn btn-teal h-[42px] text-[13px]">
+            やめる
+          </button>
+          <button type="button" onclick="confirmDeleteGacha()" class="stitch-btn btn-red h-[42px] text-[13px]">
+            削除する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         モーダル: 共有するガチャ選択モーダル
+         ========================================================= -->
+    <div id="modal-share-gacha-picker" class="hidden absolute inset-0 bg-black/45 z-50 flex items-center justify-center px-5 pb-10">
+      <div class="paper-card modal-pop w-full max-w-[345px] p-5">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-[18px] font-extrabold text-[#3D3832]">共有するガチャを選択</h3>
+          <button type="button" onclick="closeModal('modal-share-gacha-picker')" class="text-[#7A7267] font-extrabold text-[16px] px-1.5 cursor-pointer">
+            ✕
+          </button>
+        </div>
+        <p class="text-[11.5px] font-bold text-[#7A7267] mb-3">
+          トークに共有・相談したいガチャを選んでください
+        </p>
+
+        <div id="shareGachaPickerList" class="space-y-2.5 max-h-[280px] inner-scroll pr-1 mb-4"></div>
+
+        <button type="button" onclick="closeModal('modal-share-gacha-picker')" class="stitch-btn btn-red w-full h-[40px] text-[13px]">
+          閉じる
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         共通ボトムナビゲーションバー（全5タブ）
+         ========================================================= -->
+    <nav class="bottom-nav" aria-label="メインナビゲーション">
+      <div class="bottom-nav-dashed"></div>
+      <div class="flex items-center justify-around w-full pt-1">
+        <!-- 1. タイムライン -->
+        <button class="nav-item" data-nav="timeline" onclick="navigateTo('timeline')">
+          <div class="nav-icon-wrap">
+            <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+              <path d="M12 3L3 10.5h2.5V20h5v-5.5h3V20h5v-9.5H21L12 3z"/>
+            </svg>
+          </div>
+          <span>タイムライン</span>
+        </button>
+
+        <!-- 2. コレクション (Myガチャ) -->
+        <button class="nav-item" data-nav="collection" onclick="navigateTo('mygacha')">
+          <div class="nav-icon-wrap">
+            <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="7" height="7" rx="2"/>
+              <rect x="13" y="4" width="7" height="7" rx="2"/>
+              <rect x="4" y="13" width="7" height="7" rx="2"/>
+              <rect x="13" y="13" width="7" height="7" rx="2"/>
+            </svg>
+          </div>
+          <span>コレクション</span>
+        </button>
+
+        <!-- 3. ガチャ（中央メインボタン） -->
+        <button class="nav-item nav-item-main active" data-nav="gacha" onclick="navigateTo('gacha')">
+          <div class="nav-icon-wrap">
+            <svg class="w-11 h-11" viewBox="0 0 32 32" fill="none">
+              <rect x="11" y="2.5" width="10" height="2.4" rx="1.2" fill="#FFFFFF"/>
+              <path d="M7.5 14C7.5 8.8 11.2 4.8 16 4.8C20.8 4.8 24.5 8.8 24.5 14H7.5Z" fill="rgba(255,255,255,0.28)" stroke="#FFFFFF" stroke-width="1.8"/>
+              <circle cx="12.5" cy="11.2" r="2.3" fill="#F7D117"/>
+              <circle cx="17.2" cy="10.4" r="2.2" fill="#ED7D95"/>
+              <circle cx="19.6" cy="12" r="2.1" fill="#FFFFFF"/>
+              <circle cx="14.8" cy="12.3" r="2" fill="#9BE564"/>
+              <path d="M10.2 8.2C11 6.9 12.2 6.2 13.5 6" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M7.5 14.5H24.5L23.5 26.5C23.4 27.6 22.5 28.5 21.4 28.5H10.6C9.5 28.5 8.6 27.6 8.5 26.5L7.5 14.5Z" fill="#FFFFFF"/>
+              <circle cx="16" cy="19.2" r="3.1" fill="#1C8FA3"/>
+              <line x1="13.8" y1="19.2" x2="18.2" y2="19.2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+              <rect x="12.5" y="23.6" width="7" height="3.2" rx="1.3" fill="#1C8FA3"/>
+            </svg>
+          </div>
+          <span>ガチャ</span>
+        </button>
+
+        <!-- 4. チャット -->
+        <button class="nav-item" data-nav="chat" onclick="navigateTo('aimanager')">
+          <div class="nav-icon-wrap">
+            <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+              <path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 6a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 8 10zm4 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm4 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/>
+            </svg>
+          </div>
+          <span>チャット</span>
+        </button>
+
+        <!-- 5. マイページ -->
+        <button class="nav-item" data-nav="mypage" onclick="navigateTo('mypage')">
+          <div class="nav-icon-wrap">
+            <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+              <circle cx="12" cy="7.5" r="4"/>
+              <path d="M4.5 20.5c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7H4.5z"/>
+            </svg>
+          </div>
+          <span>マイページ</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    /* =========================================================================
+       アイコン定義（HTML用SVG文字列 ＆ ガチャ中央SVG用パス定義）
+       ========================================================================= */
+    const ICON_PATHS = {
+      walk: `<circle cx="13.5" cy="4.5" r="2.2"/><path d="M13.5 8.2c-1.3 0-2.4.7-3 1.8l-1.8 3.2c-.4.7-.1 1.6.6 2 .7.4 1.6.1 2-.6l1.1-2 1.1 2.2-2.7 4.7c-.4.7-.2 1.6.5 2 .7.4 1.6.2 2-.5l3.2-5.5c.3-.5.3-1.1.1-1.6l-1.2-2.6 1.4.8c.6.4 1.5.2 1.9-.5.4-.6.2-1.5-.5-1.9l-3.2-1.7c-.5-.2-1-.2-1.5 0zM7.5 14.5l-2 3.5c-.4.7-.2 1.6.5 2 .7.4 1.6.2 2-.5l1.6-2.8-2.1-2.2z"/>`,
+      pot: `<path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6zm-2 0h2v2H2v-2zm18 0h2v2h-2v-2zM9 5h1.5v4H9V5zm4.5 0H15v4h-1.5V5z"/>`,
+      book: `<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13zm9-1.5h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13V4zM6.5 8v1.5h3V8h-3zm0 3.5V13h3v-1.5h-3zm8-3.5v1.5h3V8h-3zm0 3.5V13h3v-1.5h-3z"/>`,
+      music: `<path d="M19.7 4.3a1 1 0 0 0-1.4 0l-1.8 1.8-1.4-.4-5.4 5.4a5.5 5.5 0 1 0 3.2 3.2l5.4-5.4-.4-1.4 1.8-1.8a1 1 0 0 0 0-1.4zM9 17.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>`,
+      star: `<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9L12 2.5z"/>`,
+      dumbbell: `<path d="M6 7h2v10H6V7zm10 0h2v10h-2V7zM3 9h2v6H3V9zm16 0h2v6h-2V9zM8 11h8v2H8v-2z"/>`
+    };
+
+    const ICONS = {
+      walk: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="currentColor">${ICON_PATHS.walk}</svg>`,
+      pot: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="currentColor">${ICON_PATHS.pot}</svg>`,
+      book: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="currentColor">${ICON_PATHS.book}</svg>`,
+      music: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="currentColor">${ICON_PATHS.music}</svg>`,
+      star: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="currentColor">${ICON_PATHS.star}</svg>`,
+      dumbbell: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="currentColor">${ICON_PATHS.dumbbell}</svg>`
+    };
+
+    const COVER_OPTIONS = [
+      { key: 'walk', color: '#20A4BA', label: '運動' },
+      { key: 'pot', color: '#9C7A08', label: '料理' },
+      { key: 'book', color: '#F23814', label: '読書' },
+      { key: 'music', color: '#4B9E08', label: '趣味' },
+      { key: 'star', color: '#ED7D95', label: '習慣' },
+      { key: 'dumbbell', color: '#F7D117', label: '筋トレ' }
+    ];
+
+    const CAPSULE_COLORS = [
+      { name: 'ティール', hex: '#20A4BA' },
+      { name: 'ゴールド', hex: '#9C7A08' },
+      { name: 'レッド', hex: '#F23814' },
+      { name: 'グリーン', hex: '#4B9E08' },
+      { name: 'ピンク', hex: '#ED7D95' },
+      { name: 'イエロー', hex: '#F7D117' }
+    ];
+
+    /* =========================================================================
+       アプリケーション状態管理
+       ========================================================================= */
+    const state = {
+      currentScreen: 'gacha',
+      selectedDate: null,
+      taskSortBy: 'drawn',
+      myGachaTab: 'list',
+      activeGachaId: 'g1',
+      gachaLevelFilter: 'all',
+      lastDrawnResult: null,
+      selectedLimitTaskId: 't1',
+      aiAccepted: true,
+      aiAddedToTimeline: false,
+
+      gachas: [
+        {
+          id: 'g1',
+          title: '運動習慣ガチャ',
+          tags: '#習慣 #毎日',
+          icon: 'walk',
+          color: '#20A4BA',
+          coverImage: null,
+          prizes: [
+            { title: '朝15分ウォーキング', level: '簡単', color: '#20A4BA' },
+            { title: '寝る前のストレッチ10分', level: '簡単', color: '#ED7D95' },
+            { title: 'スクワット30回チャレンジ', level: '普通', color: '#F7D117' }
+          ]
+        },
+        {
+          id: 'g2',
+          title: '週末自炊ガチャ',
+          tags: '#食 #週末',
+          icon: 'pot',
+          color: '#9C7A08',
+          coverImage: null,
+          prizes: [
+            { title: '具だくさん味噌汁を作る', level: '簡単', color: '#9C7A08' },
+            { title: 'スパイスからカレー作り', level: '難しい', color: '#F23814' }
+          ]
+        },
+        {
+          id: 'g3',
+          title: '夜読書ガチャ',
+          tags: '#本 #夜',
+          icon: 'book',
+          color: '#F23814',
+          coverImage: null,
+          prizes: [
+            { title: 'スマホを置いて15分読書', level: '簡単', color: '#F23814' },
+            { title: '積読本を1章読み切る', level: '普通', color: '#20A4BA' }
+          ]
+        },
+        {
+          id: 'g4',
+          title: '楽器練習ガチャ',
+          tags: '#楽器',
+          icon: 'music',
+          color: '#4B9E08',
+          coverImage: null,
+          prizes: [
+            { title: '基礎コード進行を10分練習', level: '簡単', color: '#4B9E08' },
+            { title: '好きな曲のサビを弾き切る', level: '普通', color: '#F7D117' }
+          ]
+        }
+      ],
+
+      tasks: [
+        {
+          id: 't1',
+          title: '毎日15分ウォーキング',
+          dueDay: 11,
+          drawnOrder: 1,
+          deadlineText: '期日 12月 11日',
+          fullDeadline: '期日 12月 11日',
+          urgent: true,
+          completed: false,
+          icon: 'walk',
+          color: '#20A4BA'
+        },
+        {
+          id: 't2',
+          title: '技術書を1章読む',
+          dueDay: 12,
+          drawnOrder: 2,
+          deadlineText: '期日 12月 12日',
+          fullDeadline: '期日 12月 12日',
+          urgent: true,
+          completed: false,
+          icon: 'book',
+          color: '#F23814'
+        },
+        {
+          id: 't3',
+          title: '部屋のデスク周りを片付ける',
+          dueDay: 9,
+          drawnOrder: 3,
+          deadlineText: '期日 12月 9日',
+          fullDeadline: '期日 12月 9日',
+          urgent: true,
+          completed: false,
+          icon: 'star',
+          color: '#9C7A08'
+        },
+        {
+          id: 't4',
+          title: '朝の白湯を飲む習慣',
+          dueDay: 7,
+          drawnOrder: 4,
+          deadlineText: '達成済み',
+          fullDeadline: '期日 12月 7日',
+          urgent: false,
+          completed: true,
+          icon: 'pot',
+          color: '#4B9E08'
+        },
+        {
+          id: 't5',
+          title: '寝る前ストレッチ10分',
+          dueDay: 9,
+          drawnOrder: 5,
+          deadlineText: '達成済み',
+          fullDeadline: '期日 12月 9日',
+          urgent: false,
+          completed: true,
+          icon: 'walk',
+          color: '#ED7D95'
+        },
+        {
+          id: 't6',
+          title: '英単語アプリ15分',
+          dueDay: 12,
+          drawnOrder: 6,
+          deadlineText: '期日 12月 12日',
+          fullDeadline: '期日 12月 12日',
+          urgent: true,
+          completed: false,
+          icon: 'book',
+          color: '#20A4BA'
+        }
+      ],
+
+      reflections: [],
+
+      profile: {
+        name: 'チャレンジャー翔太',
+        userId: '@shota_gacha2026',
+        bio: '毎朝15分の小さな習慣をコツコツ継続中！',
+        avatarColor: '#20A4BA',
+        draftAvatarColor: '#20A4BA',
+        avatarImage: null,
+        draftAvatarImage: null
+      },
+      groups: [
+        {
+          id: 'grp-1',
+          name: '早起きチャレンジ隊',
+          members: ['翔太', 'ゆい', 'たくみ'],
+          sharedGacha: '運動習慣ガチャ',
+          progressText: '今週の達成率 80%（4/5日）'
+        },
+        {
+          id: 'grp-2',
+          name: '週末読書クラブ',
+          members: ['翔太', 'さくら'],
+          sharedGacha: '夜読書ガチャ',
+          progressText: '今週の達成率 65%（3/5日）'
+        }
+      ],
+      settings: {
+        reminderEnabled: true,
+        groupShareEnabled: true,
+        aiTone: 'やさしい'
+      },
+
+      chatFilter: 'all',
+      activeChatRoomId: null,
+      chatRooms: [
+        {
+          id: 'room-ai',
+          type: 'ai',
+          pinned: true,
+          name: 'AIマネージャー',
+          subtitle: '行動サポートAI・いつでも相談OK',
+          avatarColor: '#4B9E08',
+          avatarText: 'AI',
+          unread: 0,
+          lastTime: '9:41',
+          lastMessage: 'お題の進め方や期限の目安を提案します！',
+          messages: []
+        },
+        {
+          id: 'room-grp-1',
+          type: 'group',
+          groupId: 'grp-1',
+          name: '早起きチャレンジ隊',
+          subtitle: 'メンバー 3人（翔太・ゆい・たくみ）',
+          avatarColor: '#20A4BA',
+          avatarText: '早起',
+          unread: 2,
+          lastTime: '9:18',
+          lastMessage: 'ゆい：朝15分ウォーキング達成したよ！🔥',
+          messages: [
+            { sender: 'たくみ', senderColor: '#9C7A08', isMe: false, time: '8:55', text: 'みんなおはよう！今日のガチャ何が出た？' },
+            { sender: 'ゆい', senderColor: '#ED7D95', isMe: false, time: '9:18', text: '朝15分ウォーキング達成したよ！🔥 朝からスッキリ！' }
+          ]
+        },
+        {
+          id: 'room-grp-2',
+          type: 'group',
+          groupId: 'grp-2',
+          name: '週末読書クラブ',
+          subtitle: 'メンバー 2人（翔太・さくら）',
+          avatarColor: '#F23814',
+          avatarText: '読書',
+          unread: 0,
+          lastTime: '昨日',
+          lastMessage: 'さくら：今週は1章読み切るお題に挑戦中📖',
+          messages: [
+            { sender: 'さくら', senderColor: '#F23814', isMe: false, time: '昨日 21:10', text: '今週は1章読み切るお題に挑戦中📖 寝る前15分がちょうどいいかも！' }
+          ]
+        },
+        {
+          id: 'room-friend-yui',
+          type: 'friend',
+          name: 'ゆい',
+          subtitle: '友だち・運動習慣ガチャ仲間',
+          avatarColor: '#ED7D95',
+          avatarText: 'ゆい',
+          unread: 1,
+          lastTime: '昨日',
+          lastMessage: '今度お互いのオリジナルガチャ交換しよう〜！',
+          messages: [
+            { sender: 'ゆい', senderColor: '#ED7D95', isMe: false, time: '昨日 19:40', text: 'この前共有してくれた運動ガチャめっちゃ良かった！' },
+            { sender: 'ゆい', senderColor: '#ED7D95', isMe: false, time: '昨日 19:41', text: '今度お互いのオリジナルガチャ交換しよう〜！' }
+          ]
+        },
+        {
+          id: 'room-friend-takumi',
+          type: 'friend',
+          name: 'たくみ',
+          subtitle: '友だち・資格勉強仲間',
+          avatarColor: '#9C7A08',
+          avatarText: 'たく',
+          unread: 0,
+          lastTime: '12/6',
+          lastMessage: 'AIマネージャーの5分着手作戦かなり効くね！',
+          messages: [
+            { sender: '翔太', senderColor: '#20A4BA', isMe: true, time: '12/6 18:20', text: 'やる気出ないときは5分だけタイマーかけるのおすすめ！' },
+            { sender: 'たくみ', senderColor: '#9C7A08', isMe: false, time: '12/6 18:25', text: 'AIマネージャーの5分着手作戦かなり効くね！' }
+          ]
+        },
+        {
+          id: 'room-friend-sakura',
+          type: 'friend',
+          name: 'さくら',
+          subtitle: '友だち・読書＆カフェ巡り',
+          avatarColor: '#F7D117',
+          avatarText: 'さく',
+          unread: 0,
+          lastTime: '12/5',
+          lastMessage: '週末読書クラブのガチャ回してみたよ✨',
+          messages: [
+            { sender: 'さくら', senderColor: '#F23814', isMe: false, time: '12/5 20:15', text: '週末読書クラブのガチャ回してみたよ✨' }
+          ]
+        }
+      ],
+
+      draftGacha: {
+        editingGachaId: null,
+        coverIndex: 0,
+        coverImage: null,
+        selectedColor: '#20A4BA',
+        selectedLevel: '簡単',
+        isPublic: true,
+        prizes: [
+          { title: 'まずは5分だけ机に向かう', level: '簡単', color: '#20A4BA' }
+        ]
+      }
+    };
+
+    /* =========================================================================
+       トースト通知表示
+       ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2400);
+    }
+
+    /* =========================================================================
+       画面遷移コントローラ
+       ========================================================================= */
+    function navigateTo(screenName) {
+      const screens = ['timeline', 'gacha', 'aimanager', 'mygacha', 'tukuru', 'limit', 'akirameru', 'mypage'];
+      screens.forEach(s => {
+        const el = document.getElementById(`screen-${s}`);
+        if (el) el.classList.add('hidden');
+      });
+
+      const target = document.getElementById(`screen-${screenName}`);
+      if (target) {
+        target.classList.remove('hidden');
+      }
+      state.currentScreen = screenName;
+
+      document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+      let navKey = 'timeline';
+      if (screenName === 'timeline') navKey = 'timeline';
+      else if (screenName === 'gacha') navKey = 'gacha';
+      else if (screenName === 'aimanager') navKey = 'chat';
+      else if (screenName === 'mygacha' || screenName === 'tukuru') navKey = 'collection';
+      else if (screenName === 'mypage') navKey = 'mypage';
+      else if (screenName === 'limit' || screenName === 'akirameru') navKey = 'timeline';
+
+      const activeNavBtn = document.querySelector(`.nav-item[data-nav="${navKey}"]`);
+      if (activeNavBtn) activeNavBtn.classList.add('active');
+
+      if (screenName === 'timeline') renderTimeline();
+      if (screenName === 'gacha') renderGachaScreen();
+      if (screenName === 'aimanager') {
+        if (state.activeChatRoomId) {
+          openChatRoom(state.activeChatRoomId);
+        } else {
+          showChatListView();
+        }
+      }
+      if (screenName === 'mygacha') renderMyGacha();
+      if (screenName === 'tukuru') renderCreateForm();
+      if (screenName === 'limit') renderLimitScreen();
+      if (screenName === 'akirameru') resetReflectionForm();
+      if (screenName === 'mypage') renderMyPage();
+    }
+
+    /* =========================================================================
+       画面1: タイムライン描画＆操作
+       ========================================================================= */
+    function formatTaskCountdown(task) {
+      const baseDay = 11;
+      const dueDay = Number(task.dueDay) || baseDay;
+      const diff = dueDay - baseDay;
+      const dateStr = `12月${dueDay}日`;
+      let remainingStr = '';
+
+      if (diff < 0) {
+        remainingStr = `${Math.abs(diff)}日超過`;
+      } else if (diff === 0) {
+        remainingStr = 'あと0日';
+      } else {
+        remainingStr = `あと${diff}日`;
+      }
+
+      return { dateStr, remainingStr, isUrgent: diff <= 1 };
+    }
+
+    function renderTimeline() {
+      const dayNumbers = [6, 7, 8, 9, 10, 11, 12];
+      const days = dayNumbers.map(d => {
+        const dayTasks = state.tasks.filter(t => t.dueDay === d);
+        const dots = dayTasks.slice(0, 3).map(t => t.completed ? '#4B9E08' : '#F23814');
+        return { d, dots };
+      });
+
+      const calContainer = document.getElementById('calendarDays');
+      calContainer.innerHTML = days.map(item => {
+        const isSelected = state.selectedDate === item.d;
+        const circleClass = isSelected
+          ? 'bg-[#20A4BA] border border-[#157485] text-white shadow-xs scale-105'
+          : 'text-[#3D3832] hover:bg-[#EAE3D2]';
+        const dotsHtml = item.dots.map(c =>
+          `<span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color:${c}"></span>`
+        ).join('');
+
+        return `
+          <div onclick="selectCalendarDate(${item.d})" class="flex flex-col items-center cursor-pointer py-0.5">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-extrabold transition ${circleClass}">
+              ${item.d}
+            </div>
+            <div class="h-2 flex items-center justify-center gap-0.5 mt-0.5">
+              ${dotsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const filterBadge = document.getElementById('selectedDateFilterBadge');
+      const clearBtn = document.getElementById('clearDateFilterBtn');
+      if (state.selectedDate !== null) {
+        filterBadge.textContent = `12月${state.selectedDate}日`;
+        filterBadge.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        filterBadge.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+
+      const sortLabel = document.getElementById('taskSortLabel');
+      if (sortLabel) {
+        sortLabel.textContent = state.taskSortBy === 'deadline' ? '締切が近い順' : 'ガチャ引いた順';
+      }
+
+      const visibleTasks = state.selectedDate !== null
+        ? state.tasks.filter(t => t.dueDay === state.selectedDate)
+        : [...state.tasks];
+
+      const uncompleted = visibleTasks
+        .filter(t => !t.completed)
+        .sort((a, b) => {
+          if (state.taskSortBy === 'deadline') {
+            return (a.dueDay || 99) - (b.dueDay || 99);
+          }
+          return (b.drawnOrder || 0) - (a.drawnOrder || 0);
+        });
+      const uncompletedContainer = document.getElementById('uncompletedTasksList');
+      if (uncompleted.length === 0) {
+        uncompletedContainer.innerHTML = `
+          <div class="paper-card px-4 py-4 text-center text-[13px] font-bold text-[#7A7267]">
+            ${state.selectedDate !== null
+              ? `12月${state.selectedDate}日の未達成タスクはありません 🎉`
+              : '未達成のタスクはありません！ガチャを回して新しいお題に挑戦しよう🎉'}
+          </div>
+        `;
+      } else {
+        uncompletedContainer.innerHTML = uncompleted.map((task, idx) => {
+          const countdown = formatTaskCountdown(task);
+          return `
+          <div class="${idx % 2 === 0 ? 'paper-card' : 'paper-card-alt'} px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <button onclick="toggleTaskComplete('${task.id}')" aria-label="タスクを完了にする"
+                      class="w-7 h-7 rounded-full bg-[#DDD6C8] border-[1.5px] border-[#8E8473] shrink-0 active:scale-90 transition cursor-pointer hover:border-[#4B9E08]">
+              </button>
+              <div onclick="openLimitAlert('${task.id}')" class="cursor-pointer min-w-0">
+                <p class="text-[14px] font-extrabold text-[#3D3832] truncate">${escapeHtml(task.title)}</p>
+                <p class="text-[11px] font-bold text-[#7A7267]">タップで期限延長・見直し</p>
+              </div>
+            </div>
+            <button onclick="openLimitAlert('${task.id}')"
+                    class="flex flex-col items-end shrink-0 hover:opacity-80 cursor-pointer leading-tight">
+              <span class="text-[10.5px] font-bold text-[#7A7267]">${escapeHtml(countdown.dateStr)}</span>
+              <span class="text-[16px] font-extrabold ${countdown.isUrgent ? 'text-[#F23814]' : 'text-[#20A4BA]'}">
+                ${escapeHtml(countdown.remainingStr)}
+              </span>
+            </button>
+          </div>
+        `;
+        }).join('');
+      }
+
+      const completed = visibleTasks.filter(t => t.completed);
+      const completedContainer = document.getElementById('completedTasksList');
+      if (completed.length === 0) {
+        completedContainer.innerHTML = `
+          <div class="paper-card px-4 py-3.5 text-center text-[12px] font-bold text-[#7A7267]">
+            ${state.selectedDate !== null
+              ? `12月${state.selectedDate}日の達成済みタスクはありません`
+              : '達成済みのタスクはまだありません'}
+          </div>
+        `;
+      } else {
+        completedContainer.innerHTML = completed.map(task => `
+          <div class="paper-card px-4 py-3.5 flex items-center justify-between gap-3 opacity-90">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <button onclick="toggleTaskComplete('${task.id}')" aria-label="未達成に戻す"
+                      class="relative w-7 h-7 rounded-full bg-[#DDD6C8] border-[1.5px] border-[#8E8473] shrink-0 cursor-pointer flex items-center justify-center">
+                <svg class="w-8 h-8 text-[#4B9E08] -mt-1.5 -mr-1 drop-shadow-xs" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+              </button>
+              <p class="text-[14px] font-extrabold text-[#6E665C] line-through truncate">${escapeHtml(task.title)}</p>
+            </div>
+            <span class="text-[12px] font-bold text-[#4B9E08] shrink-0">完了！</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function selectCalendarDate(day) {
+      if (state.selectedDate === day) {
+        state.selectedDate = null;
+        showToast('📅 すべての日付のタスクを表示します');
+      } else {
+        state.selectedDate = day;
+        showToast(`📅 12月${day}日のタスクを表示中`);
+      }
+      renderTimeline();
+    }
+
+    function clearCalendarDateFilter() {
+      state.selectedDate = null;
+      renderTimeline();
+    }
+
+    function toggleTaskSortOrder() {
+      state.taskSortBy = state.taskSortBy === 'drawn' ? 'deadline' : 'drawn';
+      renderTimeline();
+      showToast(state.taskSortBy === 'deadline' ? '⏰ 締切が近い順に並び替えました' : '🎰 ガチャ引いた順に並び替えました');
+    }
+
+    function toggleTaskComplete(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.completed = !task.completed;
+      renderTimeline();
+      if (task.completed) {
+        showToast('🎉 お題を達成しました！おめでとう！');
+      }
+    }
+
+    function openLimitAlert(taskId) {
+      if (taskId) {
+        state.selectedLimitTaskId = taskId;
+      } else {
+        const firstUncompleted = state.tasks.find(t => !t.completed);
+        if (firstUncompleted) state.selectedLimitTaskId = firstUncompleted.id;
+      }
+      navigateTo('limit');
+    }
+
+    /* =========================================================================
+       画面2: ガチャ実行・お品書き・難易度フィルター
+       ========================================================================= */
+    let isGachaSpinning = false;
+
+    function getFilteredGachaPrizes(gacha) {
+      const allPrizes = gacha.prizes && gacha.prizes.length > 0
+        ? gacha.prizes
+        : [{ title: '朝15分ウォーキング', level: '簡単', color: '#20A4BA' }];
+
+      if (state.gachaLevelFilter === 'all') {
+        return allPrizes;
+      }
+      return allPrizes.filter(p => p.level === state.gachaLevelFilter);
+    }
+
+    function setGachaLevelFilter(levelKey) {
+      state.gachaLevelFilter = levelKey;
+      renderGachaScreen();
+    }
+
+    function openOshinagakiModal() {
+      const gacha = getActiveGacha();
+      const titleEl = document.getElementById('oshinagakiTitle');
+      const subEl = document.getElementById('oshinagakiSub');
+      const listEl = document.getElementById('oshinagakiList');
+
+      if (titleEl) titleEl.textContent = `${gacha.title}のお品書き`;
+      if (subEl) subEl.textContent = `このガチャに入っている全${gacha.prizes.length}種のお題一覧`;
+
+      if (listEl) {
+        listEl.innerHTML = gacha.prizes.map((p) => {
+          const stars = p.level === '難しい' ? '★★★' : p.level === '普通' ? '★★' : '★';
+          return `
+            <div class="paper-input px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-4 h-4 rounded-full shrink-0 border border-black/20" style="background-color:${p.color || '#20A4BA'}"></span>
+                <span class="text-[13.5px] font-extrabold text-[#2D2924] truncate">${escapeHtml(p.title)}</span>
+              </div>
+              <span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#EAE3D2] text-[#3D3832] border border-[#8E8473]/40 shrink-0">
+                ${stars} ${escapeHtml(p.level)}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('modal-oshinagaki').classList.remove('hidden');
+    }
+
+    function spinGacha() {
+      if (isGachaSpinning) return;
+
+      const gacha = getActiveGacha();
+      const filteredPrizes = getFilteredGachaPrizes(gacha);
+
+      if (filteredPrizes.length === 0) {
+        showToast(`「${state.gachaLevelFilter}」のお題が入っていません。フィルターを切り替えてね！`);
+        return;
+      }
+
+      isGachaSpinning = true;
+
+      const screenEl = document.getElementById('screen-gacha');
+      screenEl.classList.remove('spinning');
+      void screenEl.offsetWidth;
+      screenEl.classList.add('spinning');
+
+      playGachaSound();
+
+      const chosen = filteredPrizes[Math.floor(Math.random() * filteredPrizes.length)];
+      state.lastDrawnResult = {
+        ...chosen,
+        gachaTitle: gacha.title,
+        icon: gacha.icon || 'walk'
+      };
+
+      setTimeout(() => {
+        screenEl.classList.remove('spinning');
+        isGachaSpinning = false;
+
+        const iconBox = document.getElementById('resultIconBox');
+        const iconSvg = document.getElementById('resultIconSvg');
+        if (iconBox) iconBox.style.backgroundColor = chosen.color || gacha.color || '#20A4BA';
+        if (iconSvg) iconSvg.innerHTML = ICONS[gacha.icon] || ICONS.walk;
+        document.getElementById('resultPrizeTitle').textContent = chosen.title;
+        document.getElementById('resultPrizeLevel').textContent = `レベル：${chosen.level}`;
+
+        document.getElementById('modal-gacha-result').classList.remove('hidden');
+      }, 1250);
+    }
+
+    function retryGacha() {
+      closeModal('modal-gacha-result');
+      setTimeout(() => spinGacha(), 150);
+    }
+
+    function proceedToAiManager() {
+      closeModal('modal-gacha-result');
+      const res = state.lastDrawnResult;
+      if (res) {
+        const maxOrder = state.tasks.reduce((m, t) => Math.max(m, t.drawnOrder || 0), 0);
+        state.tasks.unshift({
+          id: 't-' + Date.now(),
+          title: res.title,
+          dueDay: 13,
+          drawnOrder: maxOrder + 1,
+          deadlineText: '期日 12月 13日',
+          fullDeadline: '期日 12月 13日',
+          urgent: true,
+          completed: false,
+          icon: res.icon || 'walk',
+          color: res.color || '#20A4BA'
+        });
+
+        const aiRoom = state.chatRooms.find(r => r.id === 'room-ai');
+        if (aiRoom) {
+          const adviceText =
+            `🎯「${res.title}」（難易度：${res.level}）が選ばれましたね！\n` +
+            `【おすすめステップ】\n` +
+            `① まずはタイマーを5分だけセットして準備する\n` +
+            `② 完璧を目指さず60点でスタートする\n` +
+            `③ 終わったらタイムラインの丸ボタンにチェック！\n` +
+            `📅 完了目安期限：12月13日（あと2日）`;
+          aiRoom.messages.push({
+            sender: 'AIマネージャー',
+            senderColor: '#4B9E08',
+            isMe: false,
+            time: 'たった今',
+            text: adviceText
+          });
+          aiRoom.lastMessage = `🎯「${res.title}」の進め方を提案しました！`;
+          aiRoom.lastTime = 'たった今';
+        }
+        state.activeChatRoomId = 'room-ai';
+        showToast('✨ タイムラインに追加し、AIマネージャー画面へ移動しました');
+        navigateTo('aimanager');
+      }
+    }
+
+    function createGachaWavUrl() {
+      if (window._cachedGachaWavUrl) return window._cachedGachaWavUrl;
+
+      const sampleRate = 22050;
+      const duration = 1.25;
+      const numSamples = Math.floor(sampleRate * duration);
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      const clicks = [0.02, 0.13, 0.24, 0.36, 0.48, 0.60, 0.72];
+
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        let sample = 0;
+
+        for (let c = 0; c < clicks.length; c++) {
+          const dt = t - clicks[c];
+          if (dt >= 0 && dt < 0.06) {
+            const env = Math.exp(-dt * 75);
+            const tone = Math.sin(2 * Math.PI * 620 * dt) + 0.5 * Math.sin(2 * Math.PI * 1240 * dt);
+            sample += 0.45 * env * tone;
+          }
+        }
+
+        if (t >= 0.85 && t < 1.18) {
+          const dt = t - 0.85;
+          const env = Math.exp(-dt * 12);
+          const freq = 340 + 480 * Math.min(1, dt * 8);
+          sample += 0.65 * env * Math.sin(2 * Math.PI * freq * dt);
+        }
+
+        const clamped = Math.max(-1, Math.min(1, sample));
+        view.setInt16(44 + i * 2, clamped * 32767, true);
+      }
+
+      const blob = new Blob([buffer], { type: 'audio/wav' });
+      window._cachedGachaWavUrl = URL.createObjectURL(blob);
+      return window._cachedGachaWavUrl;
+    }
+
+    function playGachaSound() {
+      try {
+        const audio = new Audio(createGachaWavUrl());
+        audio.volume = 0.85;
+        audio.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    function getActiveGacha() {
+      return state.gachas.find(g => g.id === state.activeGachaId) || state.gachas[0];
+    }
+
+    /* ガチャ中央POPラベル（純粋SVG要素）の更新 */
+    function renderGachaScreen() {
+      const gacha = getActiveGacha();
+      const titleEl = document.getElementById('activeGachaTitle');
+      if (titleEl) {
+        titleEl.textContent = gacha.title;
+      }
+
+      const filteredPrizes = getFilteredGachaPrizes(gacha);
+      const subEl = document.getElementById('activeGachaSubtitle');
+      if (subEl) {
+        if (state.gachaLevelFilter === 'all') {
+          subEl.textContent = `プレイ中・全${gacha.prizes.length}種のお題入り`;
+        } else {
+          subEl.textContent = `「${state.gachaLevelFilter}」絞り込み中（${filteredPrizes.length}/${gacha.prizes.length}種）`;
+        }
+      }
+
+      document.querySelectorAll('.gacha-level-pill').forEach(btn => {
+        if (btn.dataset.level === state.gachaLevelFilter) {
+          btn.className = 'gacha-level-pill px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#157485] bg-[#20A4BA] text-white shadow-2xs shrink-0 transition cursor-pointer';
+        } else {
+          btn.className = 'gacha-level-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#FAF6EE] text-[#3D3832] shadow-2xs shrink-0 transition cursor-pointer';
+        }
+      });
+
+      const popTopTitle = document.getElementById('gachaPopTopTitle');
+      if (popTopTitle) {
+        const displayTitle = gacha.title.length > 9 ? gacha.title.slice(0, 8) + '…' : gacha.title;
+        popTopTitle.textContent = displayTitle;
+      }
+
+      const popCoverBg = document.getElementById('gachaPopCoverBg');
+      const popCoverImage = document.getElementById('gachaPopCoverImage');
+      const popCoverIcon = document.getElementById('gachaPopCoverIcon');
+
+      if (popCoverBg) {
+        popCoverBg.setAttribute('fill', gacha.color || '#20A4BA');
+      }
+
+      if (gacha.coverImage && popCoverImage && popCoverIcon) {
+        popCoverImage.setAttribute('href', gacha.coverImage);
+        popCoverImage.setAttribute('visibility', 'visible');
+        popCoverIcon.innerHTML = '';
+        popCoverIcon.setAttribute('visibility', 'hidden');
+      } else if (popCoverImage && popCoverIcon) {
+        popCoverImage.removeAttribute('href');
+        popCoverImage.setAttribute('visibility', 'hidden');
+        popCoverIcon.innerHTML = ICON_PATHS[gacha.icon] || ICON_PATHS.walk;
+        popCoverIcon.setAttribute('visibility', 'visible');
+      }
+    }
+
+    function selectGachaToPlay(gachaId) {
+      state.activeGachaId = gachaId;
+      state.gachaLevelFilter = 'all';
+      navigateTo('gacha');
+    }
+
+    let pendingDeleteGachaId = null;
+
+    function promptDeleteGacha(gachaId) {
+      const target = state.gachas.find(g => g.id === gachaId);
+      if (!target) return;
+      pendingDeleteGachaId = gachaId;
+      const label = document.getElementById('deleteGachaTargetName');
+      if (label) label.textContent = `「${target.title}」を削除します`;
+      document.getElementById('modal-delete-gacha').classList.remove('hidden');
+    }
+
+    function confirmDeleteGacha() {
+      if (!pendingDeleteGachaId) return;
+      const idx = state.gachas.findIndex(g => g.id === pendingDeleteGachaId);
+      if (idx !== -1) {
+        const [removed] = state.gachas.splice(idx, 1);
+        if (state.activeGachaId === pendingDeleteGachaId && state.gachas.length > 0) {
+          state.activeGachaId = state.gachas[0].id;
+        }
+        showToast(`🗑️「${removed.title}」を削除しました`);
+      }
+      pendingDeleteGachaId = null;
+      closeModal('modal-delete-gacha');
+      renderMyGacha();
+    }
+
+    function openNewGachaCreator() {
+      state.draftGacha.editingGachaId = null;
+      state.draftGacha.coverIndex = 0;
+      state.draftGacha.coverImage = null;
+      state.draftGacha.prizes = [
+        { title: 'まずは5分だけ机に向かう', level: '簡単', color: '#20A4BA' }
+      ];
+      const screenTitleEl = document.getElementById('tukuruScreenTitle');
+      if (screenTitleEl) screenTitleEl.textContent = 'つくる';
+      const titleInput = document.getElementById('newGachaTitle');
+      if (titleInput) {
+        titleInput.value = '';
+        document.getElementById('titleCharCount').textContent = '0/30';
+      }
+      navigateTo('tukuru');
+    }
+
+    function openEditGacha(gachaId) {
+      const target = state.gachas.find(g => g.id === gachaId);
+      if (!target) return;
+
+      state.draftGacha.editingGachaId = target.id;
+      const coverIdx = COVER_OPTIONS.findIndex(c => c.key === target.icon);
+      state.draftGacha.coverIndex = coverIdx >= 0 ? coverIdx : 0;
+      state.draftGacha.coverImage = target.coverImage || null;
+      state.draftGacha.prizes = target.prizes.map(p => ({ ...p }));
+
+      const screenTitleEl = document.getElementById('tukuruScreenTitle');
+      if (screenTitleEl) screenTitleEl.textContent = 'ガチャを編集';
+      navigateTo('tukuru');
+
+      const titleInput = document.getElementById('newGachaTitle');
+      if (titleInput) {
+        titleInput.value = target.title;
+        document.getElementById('titleCharCount').textContent = `${target.title.length}/30`;
+      }
+    }
+
+    /* =========================================================================
+       画面6: ガチャ作成画面（つくる）
+       ========================================================================= */
+    function handleGachaCoverImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.draftGacha.coverImage = e.target.result;
+        renderCreateForm();
+        showToast('🖼️ ガチャの表紙画像を設定しました！');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function clearGachaCustomCoverImage() {
+      state.draftGacha.coverImage = null;
+      renderCreateForm();
+      showToast('表紙画像を解除しました');
+    }
+
+    function renderCreateForm() {
+      const previewWrap = document.getElementById('gachaCustomCoverPreviewWrap');
+      const previewImg = document.getElementById('gachaCustomCoverPreviewImg');
+      if (previewWrap && previewImg) {
+        if (state.draftGacha.coverImage) {
+          previewImg.src = state.draftGacha.coverImage;
+          previewWrap.classList.remove('hidden');
+        } else {
+          previewImg.src = '';
+          previewWrap.classList.add('hidden');
+        }
+      }
+
+      const coverPicker = document.getElementById('coverPicker');
+      coverPicker.innerHTML = COVER_OPTIONS.map((opt, idx) => {
+        const isSelected = !state.draftGacha.coverImage && state.draftGacha.coverIndex === idx;
+        return `
+          <button type="button" onclick="selectCoverOption(${idx})"
+                  class="w-11 h-11 rounded-xl flex items-center justify-center text-white transition cursor-pointer ${isSelected ? 'ring-3 ring-[#3D3832] scale-105' : 'opacity-75 hover:opacity-100'}"
+                  style="background-color:${opt.color}" title="${opt.label}">
+            <div class="scale-75">${ICONS[opt.key]}</div>
+          </button>
+        `;
+      }).join('');
+
+      const colorPicker = document.getElementById('prizeColorPicker');
+      colorPicker.innerHTML = CAPSULE_COLORS.map(c => {
+        const isSelected = state.draftGacha.selectedColor === c.hex;
+        return `
+          <button type="button" onclick="selectPrizeColor('${c.hex}')"
+                  class="w-7 h-7 rounded-full border border-[#8E8473] transition cursor-pointer ${isSelected ? 'ring-2 ring-offset-2 ring-[#3D3832] scale-110' : ''}"
+                  style="background-color:${c.hex}" aria-label="${c.name}">
+          </button>
+        `;
+      }).join('');
+
+      const prizeListEl = document.getElementById('addedPrizesList');
+      prizeListEl.innerHTML = state.draftGacha.prizes.map((p, idx) => `
+        <div class="paper-input px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-4 h-4 rounded-full shrink-0 border border-black/20" style="background-color:${p.color}"></span>
+            <span class="text-[13px] font-extrabold text-[#3D3832] truncate">${escapeHtml(p.title)}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EAE3D2] text-[#6E665C] shrink-0">${escapeHtml(p.level)}</span>
+          </div>
+          <button type="button" onclick="removeDraftPrize(${idx})" class="text-[#9E9382] hover:text-[#F23814] font-extrabold text-[14px] px-1 cursor-pointer">
+            ✕
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function selectCoverOption(idx) {
+      state.draftGacha.coverIndex = idx;
+      state.draftGacha.coverImage = null;
+      renderCreateForm();
+    }
+
+    function selectPrizeColor(hex) {
+      state.draftGacha.selectedColor = hex;
+      renderCreateForm();
+    }
+
+    function selectPrizeLevel(level) {
+      state.draftGacha.selectedLevel = level;
+      document.querySelectorAll('.level-pill').forEach(btn => {
+        if (btn.dataset.level === level) {
+          btn.className = 'level-pill px-4 py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#F23814] text-white transition cursor-pointer';
+        } else {
+          btn.className = 'level-pill px-4 py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#DDD6C8] text-[#3D3832] transition cursor-pointer';
+        }
+      });
+    }
+
+    function addPrizeItem() {
+      const input = document.getElementById('newPrizeName');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('景品の名前を入力してください');
+        input.focus();
+        return;
+      }
+
+      state.draftGacha.prizes.push({
+        title: name,
+        level: state.draftGacha.selectedLevel,
+        color: state.draftGacha.selectedColor
+      });
+
+      input.value = '';
+      renderCreateForm();
+      showToast('＋ 景品を追加しました！');
+    }
+
+    function removeDraftPrize(idx) {
+      state.draftGacha.prizes.splice(idx, 1);
+      renderCreateForm();
+    }
+
+    function togglePublicSwitch() {
+      state.draftGacha.isPublic = !state.draftGacha.isPublic;
+      const btn = document.getElementById('publicToggleBtn');
+      if (state.draftGacha.isPublic) {
+        btn.className = 'w-[56px] h-[30px] rounded-full bg-[#4B9E08] border border-[#3A7A06] p-0.5 flex items-center justify-end transition-all cursor-pointer';
+      } else {
+        btn.className = 'w-[56px] h-[30px] rounded-full bg-[#B5ADA0] border border-[#8E8473] p-0.5 flex items-center justify-start transition-all cursor-pointer';
+      }
+    }
+
+    function saveNewGacha() {
+      const titleInput = document.getElementById('newGachaTitle');
+      const title = titleInput.value.trim() || 'オリジナル挑戦ガチャ';
+
+      if (state.draftGacha.prizes.length === 0) {
+        showToast('景品を1つ以上追加してください');
+        return;
+      }
+
+      const cover = COVER_OPTIONS[state.draftGacha.coverIndex];
+
+      if (state.draftGacha.editingGachaId) {
+        const existing = state.gachas.find(g => g.id === state.draftGacha.editingGachaId);
+        if (existing) {
+          existing.title = title;
+          existing.tags = `#${cover.label} #編集済み`;
+          existing.icon = cover.key;
+          existing.color = cover.color;
+          existing.coverImage = state.draftGacha.coverImage || null;
+          existing.prizes = [...state.draftGacha.prizes];
+          state.activeGachaId = existing.id;
+        }
+        state.draftGacha.editingGachaId = null;
+        state.draftGacha.coverImage = null;
+        document.getElementById('tukuruScreenTitle').textContent = 'つくる';
+        showToast(`✏️「${title}」を更新しました！`);
+      } else {
+        const newId = 'g-' + Date.now();
+        state.gachas.unshift({
+          id: newId,
+          title: title,
+          tags: `#${cover.label} #オリジナル`,
+          icon: cover.key,
+          color: cover.color,
+          coverImage: state.draftGacha.coverImage || null,
+          prizes: [...state.draftGacha.prizes]
+        });
+        state.activeGachaId = newId;
+        state.draftGacha.coverImage = null;
+        showToast(`🎉「${title}」を保存しました！`);
+      }
+
+      titleInput.value = '';
+      document.getElementById('titleCharCount').textContent = '0/30';
+      state.draftGacha.prizes = [{ title: 'まずは5分だけ着手する', level: '簡単', color: '#20A4BA' }];
+
+      navigateTo('mygacha');
+    }
+
+    /* =========================================================================
+       画面7: 期限アラート画面
+       ========================================================================= */
+    function renderLimitScreen() {
+      const task = state.tasks.find(t => t.id === state.selectedLimitTaskId) || state.tasks.find(t => !t.completed);
+      if (!task) return;
+
+      document.getElementById('limitTaskDeadline').textContent = task.fullDeadline || task.deadlineText;
+      const iconBox = document.getElementById('limitTaskIconBox');
+      iconBox.style.backgroundColor = task.color;
+      iconBox.innerHTML = ICONS[task.icon] || ICONS.walk;
+      document.getElementById('limitTaskTitle').textContent = task.title;
+    }
+
+    function extendTaskDeadline() {
+      const task = state.tasks.find(t => t.id === state.selectedLimitTaskId);
+      if (task) {
+        task.dueDay = 31;
+        task.deadlineText = '期日 12月 31日(+延長)';
+        task.fullDeadline = '期日 12月 31日';
+      }
+      showToast('📅 期限を延長しました！無理なく進めましょう');
+      navigateTo('timeline');
+    }
+
+    /* =========================================================================
+       画面8: 諦め・振り返り画面
+       ========================================================================= */
+    function resetReflectionForm() {
+      document.getElementById('reflectWhy').value = '';
+      document.getElementById('reflectImprove').value = '';
+      document.getElementById('reflectLesson').value = '';
+      document.getElementById('reflectionValidationMsg').textContent = '';
+      validateReflectionForm();
+    }
+
+    function validateReflectionForm() {
+      const why = document.getElementById('reflectWhy').value.trim();
+      const improve = document.getElementById('reflectImprove').value.trim();
+      const lesson = document.getElementById('reflectLesson').value.trim();
+
+      document.getElementById('dotWhy').style.backgroundColor = why ? '#4B9E08' : '#DDD6C8';
+      document.getElementById('dotImprove').style.backgroundColor = improve ? '#4B9E08' : '#DDD6C8';
+      document.getElementById('dotLesson').style.backgroundColor = lesson ? '#4B9E08' : '#DDD6C8';
+
+      const isAllFilled = Boolean(why && improve && lesson);
+      const btn = document.getElementById('confirmGiveUpBtn');
+
+      if (isAllFilled) {
+        btn.classList.remove('opacity-45');
+        document.getElementById('reflectionValidationMsg').textContent = '';
+      } else {
+        btn.classList.add('opacity-45');
+      }
+      return isAllFilled;
+    }
+
+    function submitGiveUp() {
+      if (!validateReflectionForm()) {
+        const msgEl = document.getElementById('reflectionValidationMsg');
+        msgEl.textContent = '⚠ 3つの振り返り項目すべてを入力してください';
+        const btn = document.getElementById('confirmGiveUpBtn');
+        btn.classList.remove('shake-error');
+        void btn.offsetWidth;
+        btn.classList.add('shake-error');
+        return;
+      }
+
+      const why = document.getElementById('reflectWhy').value.trim();
+      const improve = document.getElementById('reflectImprove').value.trim();
+      const lesson = document.getElementById('reflectLesson').value.trim();
+
+      const idx = state.tasks.findIndex(t => t.id === state.selectedLimitTaskId);
+      if (idx !== -1) {
+        const [removed] = state.tasks.splice(idx, 1);
+        state.reflections.push({
+          taskTitle: removed.title,
+          why,
+          improve,
+          lesson,
+          date: new Date().toLocaleDateString('ja-JP')
+        });
+      }
+
+      showToast('📝 振り返りを記録しました。次の挑戦に活かしましょう！');
+      navigateTo('timeline');
+    }
+
+    /* =========================================================================
+       画面9: マイページ描画＆グループ・設定操作
+       ========================================================================= */
+    function handleProfileAvatarImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        state.profile.avatarImage = dataUrl;
+        state.profile.draftAvatarImage = dataUrl;
+        renderMyPage();
+        updateProfileModalImageButton();
+        showToast('🖼️ プロフィールアイコンを更新しました！');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function clearProfileAvatarImage() {
+      state.profile.avatarImage = null;
+      state.profile.draftAvatarImage = null;
+      renderMyPage();
+      updateProfileModalImageButton();
+      showToast('プロフィール画像を削除しました');
+    }
+
+    function updateProfileModalImageButton() {
+      const removeBtn = document.getElementById('removeProfileImageBtn');
+      if (!removeBtn) return;
+      if (state.profile.avatarImage) {
+        removeBtn.classList.remove('hidden');
+      } else {
+        removeBtn.classList.add('hidden');
+      }
+    }
+
+    function renderMyPage() {
+      document.getElementById('profileDisplayName').textContent = state.profile.name;
+      document.getElementById('profileUserId').textContent = `ID: ${state.profile.userId}`;
+      document.getElementById('profileBio').textContent = state.profile.bio;
+      document.getElementById('profileAvatarBox').style.backgroundColor = state.profile.avatarColor;
+      document.getElementById('qrUserIdLabel').textContent = state.profile.userId;
+
+      const avatarImg = document.getElementById('profileAvatarImg');
+      const avatarSvg = document.getElementById('profileAvatarDefaultSvg');
+      if (avatarImg && avatarSvg) {
+        if (state.profile.avatarImage) {
+          avatarImg.src = state.profile.avatarImage;
+          avatarImg.classList.remove('hidden');
+          avatarSvg.classList.add('hidden');
+        } else {
+          avatarImg.src = '';
+          avatarImg.classList.add('hidden');
+          avatarSvg.classList.remove('hidden');
+        }
+      }
+
+      const groupsContainer = document.getElementById('groupsListContainer');
+      groupsContainer.innerHTML = state.groups.map((grp, idx) => `
+        <div onclick="openGroupChatFromMyPage('${grp.id}')"
+             class="${idx % 2 === 0 ? 'paper-card' : 'paper-card-alt'} p-3.5 cursor-pointer hover:-translate-y-0.5 active:scale-98 transition">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <h3 class="text-[14.5px] font-extrabold text-[#2D2924] truncate">${escapeHtml(grp.name)}</h3>
+            <span class="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-[#20A4BA]/15 text-[#20A4BA] border border-[#20A4BA]/30 shrink-0">
+              ${grp.members.length}人参加中
+            </span>
+          </div>
+          <p class="text-[11.5px] font-bold text-[#6E665C] mb-1">
+            メンバー：${grp.members.map(m => escapeHtml(m)).join('・')}
+          </p>
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#D3CCB8]">
+            <span class="text-[11px] font-extrabold text-[#4B9E08] truncate">🎯 ${escapeHtml(grp.progressText)}</span>
+            <span class="text-[11px] font-extrabold text-[#20A4BA] shrink-0">
+              💬 トークを開く →
+            </span>
+          </div>
+        </div>
+      `).join('');
+
+      updateToggleVisual('reminderToggleBtn', state.settings.reminderEnabled);
+      updateToggleVisual('groupShareToggleBtn', state.settings.groupShareEnabled);
+
+      document.querySelectorAll('.ai-tone-pill').forEach(btn => {
+        if (btn.dataset.tone === state.settings.aiTone) {
+          btn.className = 'ai-tone-pill py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#F23814] text-white transition cursor-pointer';
+        } else {
+          btn.className = 'ai-tone-pill py-1.5 rounded-full text-[12px] font-extrabold border border-[#8E8473] bg-[#DDD6C8] text-[#3D3832] transition cursor-pointer';
+        }
+      });
+    }
+
+    function updateToggleVisual(btnId, isOn) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(isOn));
+      if (isOn) {
+        btn.className = 'w-[52px] h-[28px] rounded-full bg-[#4B9E08] border border-[#3A7A06] p-0.5 flex items-center justify-end transition-all cursor-pointer shrink-0';
+      } else {
+        btn.className = 'w-[52px] h-[28px] rounded-full bg-[#B5ADA0] border border-[#8E8473] p-0.5 flex items-center justify-start transition-all cursor-pointer shrink-0';
+      }
+    }
+
+    function copyAccountInviteLink() {
+      const url = `https://challenge-gacha.app/invite/${state.profile.userId.replace('@', '')}`;
+      try {
+        const tempInput = document.createElement('input');
+        tempInput.value = url;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+      } catch (e) {}
+      showToast('🔗 アカウント招待リンクをコピーしました！');
+    }
+
+    function openAccountQrModal() {
+      document.getElementById('qrUserIdLabel').textContent = state.profile.userId;
+      document.getElementById('modal-account-qr').classList.remove('hidden');
+    }
+
+    function openCreateGroupModal() {
+      document.getElementById('newGroupNameInput').value = '';
+      document.getElementById('newGroupInviteInput').value = '';
+      const select = document.getElementById('newGroupGachaSelect');
+      select.innerHTML = state.gachas.map(g =>
+        `<option value="${escapeHtml(g.title)}">${escapeHtml(g.title)}</option>`
+      ).join('');
+      document.getElementById('modal-create-group').classList.remove('hidden');
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.add('hidden');
+    }
+
+    function createNewGroup() {
+      const nameInput = document.getElementById('newGroupNameInput');
+      const inviteInput = document.getElementById('newGroupInviteInput');
+      const gachaSelect = document.getElementById('newGroupGachaSelect');
+
+      const groupName = nameInput.value.trim() || 'チャレンジ仲間グループ';
+      const rawInvites = inviteInput.value.trim();
+      const extraMembers = rawInvites
+        ? rawInvites.split(/[,、\s]+/).map(s => s.replace(/^@/, '')).filter(Boolean)
+        : ['ケンタ', 'ハナ'];
+
+      const newGroupId = 'grp-' + Date.now();
+      const newMembers = ['翔太', ...extraMembers];
+      const sharedGachaTitle = gachaSelect.value || '運動習慣ガチャ';
+
+      state.groups.unshift({
+        id: newGroupId,
+        name: groupName,
+        members: newMembers,
+        sharedGacha: sharedGachaTitle,
+        progressText: '新規スタート！ 0%'
+      });
+
+      state.chatRooms.splice(1, 0, {
+        id: 'room-' + newGroupId,
+        type: 'group',
+        groupId: newGroupId,
+        name: groupName,
+        subtitle: `メンバー ${newMembers.length}人（${newMembers.join('・')}）`,
+        avatarColor: '#20A4BA',
+        avatarText: groupName.slice(0, 2),
+        unread: 1,
+        lastTime: 'たった今',
+        lastMessage: `グループ「${groupName}」が作成されました！`,
+        messages: [
+          {
+            sender: extraMembers[0] || 'メンバー',
+            senderColor: '#ED7D95',
+            isMe: false,
+            time: 'たった今',
+            text: `招待ありがとう！「${sharedGachaTitle}」一緒に頑張ろう〜！🎉`
+          }
+        ]
+      });
+
+      closeModal('modal-create-group');
+      renderMyPage();
+      showToast(`🎉 グループ「${groupName}」を作成し、トークに追加しました！`);
+    }
+
+    function openGroupChatFromMyPage(groupId) {
+      const targetRoom = state.chatRooms.find(r => r.type === 'group' && r.groupId === groupId);
+      if (targetRoom) {
+        state.activeChatRoomId = targetRoom.id;
+        navigateTo('aimanager');
+      } else {
+        state.activeChatRoomId = null;
+        navigateTo('aimanager');
+      }
+    }
+
+    function toggleReminderSetting() {
+      state.settings.reminderEnabled = !state.settings.reminderEnabled;
+      renderMyPage();
+      showToast(state.settings.reminderEnabled ? '⏰ 期限リマインド通知をONにしました' : '期限リマインド通知をOFFにしました');
+    }
+
+    function toggleGroupShareSetting() {
+      state.settings.groupShareEnabled = !state.settings.groupShareEnabled;
+      renderMyPage();
+      showToast(state.settings.groupShareEnabled ? '✨ グループ達成シェアをONにしました' : 'グループ達成シェアをOFFにしました');
+    }
+
+    function selectAiTone(tone) {
+      state.settings.aiTone = tone;
+      renderMyPage();
+      showToast(`🤖 AIマネージャーの口調を「${tone}」に変更しました`);
+    }
+
+    function openEditProfileModal() {
+      document.getElementById('editProfileNameInput').value = state.profile.name;
+      document.getElementById('editProfileBioInput').value = state.profile.bio;
+      state.profile.draftAvatarColor = state.profile.avatarColor;
+      state.profile.draftAvatarImage = state.profile.avatarImage;
+      updateProfileModalImageButton();
+      renderAvatarColorPicker();
+      document.getElementById('modal-edit-profile').classList.remove('hidden');
+    }
+
+    function renderAvatarColorPicker() {
+      const picker = document.getElementById('avatarColorPicker');
+      picker.innerHTML = CAPSULE_COLORS.map(c => {
+        const isSelected = state.profile.draftAvatarColor === c.hex;
+        return `
+          <button type="button" onclick="selectDraftAvatarColor('${c.hex}')"
+                  class="w-7 h-7 rounded-full border border-[#8E8473] transition cursor-pointer ${isSelected ? 'ring-2 ring-offset-2 ring-[#3D3832] scale-110' : ''}"
+                  style="background-color:${c.hex}" aria-label="${c.name}">
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectDraftAvatarColor(hex) {
+      state.profile.draftAvatarColor = hex;
+      state.profile.avatarImage = null;
+      state.profile.draftAvatarImage = null;
+      updateProfileModalImageButton();
+      renderAvatarColorPicker();
+    }
+
+    function saveProfileEdit() {
+      const nameVal = document.getElementById('editProfileNameInput').value.trim();
+      const bioVal = document.getElementById('editProfileBioInput').value.trim();
+      if (nameVal) state.profile.name = nameVal;
+      if (bioVal) state.profile.bio = bioVal;
+      state.profile.avatarColor = state.profile.draftAvatarColor;
+
+      closeModal('modal-edit-profile');
+      renderMyPage();
+      showToast('✅ プロフィールを更新しました！');
+    }
+
+    /* =========================================================================
+       画面4: チャット（トーク一覧・個別チャット・ガチャ共有モーダル）
+       ========================================================================= */
+    function setChatFilter(filterKey) {
+      state.chatFilter = filterKey;
+      document.querySelectorAll('.chat-filter-pill').forEach(btn => {
+        if (btn.dataset.filter === filterKey) {
+          btn.className = 'chat-filter-pill px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#20A4BA] text-white shrink-0 cursor-pointer';
+        } else {
+          btn.className = 'chat-filter-pill px-3 py-1 rounded-full text-[11px] font-extrabold border border-[#8E8473] bg-[#FAF6EE] text-[#3D3832] shrink-0 cursor-pointer';
+        }
+      });
+      renderChatRoomList();
+    }
+
+    function showChatListView() {
+      state.activeChatRoomId = null;
+      document.getElementById('chatListView').classList.remove('hidden');
+      document.getElementById('chatRoomView').classList.add('hidden');
+      renderChatRoomList();
+    }
+
+    function backToChatList() {
+      toggleChatPlusDrawer(false);
+      showChatListView();
+    }
+
+    function renderChatRoomList() {
+      const container = document.getElementById('chatRoomsListContainer');
+      if (!container) return;
+      const query = (document.getElementById('chatSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = state.chatRooms.filter(room => {
+        if (state.chatFilter !== 'all' && room.type !== state.chatFilter) return false;
+        if (!query) return true;
+        return (
+          room.name.toLowerCase().includes(query) ||
+          (room.lastMessage || '').toLowerCase().includes(query)
+        );
+      });
+
+      container.innerHTML = filtered.map((room, idx) => `
+        <div onclick="openChatRoom('${room.id}')"
+             class="${idx % 2 === 0 ? 'paper-card' : 'paper-card-alt'} p-3.5 flex items-center gap-3 cursor-pointer active:scale-98 transition">
+          <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-extrabold text-[14px] border border-[#8E8473] shrink-0"
+               style="background-color:${room.avatarColor}">
+            ${escapeHtml(room.avatarText)}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-[14.5px] font-extrabold text-[#2D2924] truncate">${escapeHtml(room.name)}</h3>
+              <span class="text-[10.5px] font-bold text-[#7A7267] shrink-0">${escapeHtml(room.lastTime)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-0.5">
+              <p class="text-[12px] font-medium text-[#6E665C] truncate">${escapeHtml(room.lastMessage)}</p>
+              ${room.unread > 0
+                ? `<span class="px-1.5 py-0.5 rounded-full bg-[#F23814] text-white text-[10px] font-extrabold shrink-0">${room.unread}</span>`
+                : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openChatRoom(roomId) {
+      const room = state.chatRooms.find(r => r.id === roomId);
+      if (!room) return;
+      state.activeChatRoomId = room.id;
+      room.unread = 0;
+
+      if (room.id === 'room-ai' && room.messages.length === 0) {
+        room.messages.push({
+          sender: 'AIマネージャー',
+          senderColor: '#4B9E08',
+          isMe: false,
+          time: '9:41',
+          text: 'こんにちは！今日も一緒に一歩踏み出しましょう✨\n相談したいことや、共有したいガチャがあればいつでも送ってください！'
+        });
+      }
+
+      document.getElementById('chatListView').classList.add('hidden');
+      document.getElementById('chatRoomView').classList.remove('hidden');
+      document.getElementById('activeChatRoomName').textContent = room.name;
+      document.getElementById('activeChatRoomSub').textContent = room.subtitle;
+
+      renderChatMessages(room);
+    }
+
+    function renderChatMessages(room) {
+      const area = document.getElementById('chatMessagesArea');
+      if (!area) return;
+
+      area.innerHTML = room.messages.map(msg => {
+        const cleanText = escapeHtml(String(msg.text || '').trim());
+        if (msg.isMe) {
+          return `
+            <div class="flex flex-col items-end">
+              <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl rounded-tr-xs bg-[#20A4BA] text-white text-[13px] font-bold shadow-xs whitespace-pre-line">${cleanText}</div>
+              <span class="text-[10px] font-bold text-[#7A7267] mt-0.5 mr-1">${escapeHtml(msg.time)}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex items-start gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-[11px] font-extrabold shrink-0 border border-[#8E8473]"
+                 style="background-color:${msg.senderColor || room.avatarColor}">
+              ${escapeHtml((msg.sender || room.avatarText).slice(0, 2))}
+            </div>
+            <div class="min-w-0 max-w-[78%]">
+              <p class="text-[10.5px] font-extrabold text-[#6E665C] mb-0.5">${escapeHtml(msg.sender || room.name)}</p>
+              <div class="paper-card px-3.5 py-2.5 text-[13px] font-bold text-[#2D2924] whitespace-pre-line">${cleanText}</div>
+              <span class="text-[10px] font-bold text-[#7A7267] mt-0.5 ml-1 block">${escapeHtml(msg.time)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      area.scrollTop = area.scrollHeight;
+    }
+
+    function toggleChatPlusDrawer(forceState) {
+      const drawer = document.getElementById('chatPlusDrawer');
+      if (!drawer) return;
+      if (typeof forceState === 'boolean') {
+        drawer.classList.toggle('hidden', !forceState);
+      } else {
+        drawer.classList.toggle('hidden');
+      }
+    }
+
+    function sendQuickStamp(text) {
+      const input = document.getElementById('aiChatInput');
+      if (input) input.value = text;
+      sendAiChatMessage();
+    }
+
+    let isSendingChat = false;
+
+    function sendAiChatMessage() {
+      if (isSendingChat) return;
+
+      const input = document.getElementById('aiChatInput');
+      if (!input) return;
+
+      const text = input.value.trim();
+      if (!text) return;
+
+      const room = state.chatRooms.find(r => r.id === state.activeChatRoomId);
+      if (!room) return;
+
+      isSendingChat = true;
+      input.value = '';
+      setTimeout(() => {
+        input.value = '';
+        isSendingChat = false;
+      }, 0);
+
+      room.messages.push({
+        sender: '翔太',
+        isMe: true,
+        time: 'たった今',
+        text
+      });
+      room.lastMessage = text;
+      room.lastTime = 'たった今';
+      renderChatMessages(room);
+
+      setTimeout(() => {
+        if (room.type === 'ai') {
+          const reply =
+            `いいですね！「${text}」についてですね💡\n` +
+            `まずは5分だけタイマーをかけて最初の一歩を始めてみましょう！終わったらまた教えてくださいね✨`;
+          room.messages.push({
+            sender: 'AIマネージャー',
+            senderColor: '#4B9E08',
+            isMe: false,
+            time: 'たった今',
+            text: reply
+          });
+          room.lastMessage = reply.split('\n')[0];
+        } else {
+          const reply = 'ナイスチャレンジ！応援してるよ〜🔥👏';
+          room.messages.push({
+            sender: room.type === 'group' ? 'ゆい' : room.name,
+            senderColor: '#ED7D95',
+            isMe: false,
+            time: 'たった今',
+            text: reply
+          });
+          room.lastMessage = reply;
+        }
+        renderChatMessages(room);
+      }, 450);
+    }
+
+    function shareCurrentGachaInChat() {
+      const listEl = document.getElementById('shareGachaPickerList');
+      if (!listEl) return;
+
+      listEl.innerHTML = state.gachas.map(g => `
+        <button type="button" onclick="confirmShareSelectedGacha('${g.id}')"
+                class="w-full paper-input p-3 flex items-center justify-between gap-3 text-left hover:bg-[#F3EDE0] active:scale-98 transition cursor-pointer">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0"
+                 style="background-color:${g.color}">
+              <div class="scale-75">${ICONS[g.icon] || ICONS.walk}</div>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[13.5px] font-extrabold text-[#2D2924] truncate">${escapeHtml(g.title)}</p>
+              <p class="text-[11px] font-bold text-[#7A7267] truncate">${escapeHtml(g.tags)} ・ 全${g.prizes.length}種</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#20A4BA] text-white shrink-0">
+            選択
+          </span>
+        </button>
+      `).join('');
+
+      document.getElementById('modal-share-gacha-picker').classList.remove('hidden');
+    }
+
+    function confirmShareSelectedGacha(gachaId) {
+      const gacha = state.gachas.find(g => g.id === gachaId);
+      const room = state.chatRooms.find(r => r.id === state.activeChatRoomId);
+      closeModal('modal-share-gacha-picker');
+      if (!gacha || !room) return;
+
+      const shareMsg = `🎯 ガチャを共有しました！\n【${gacha.title}】（全${gacha.prizes.length}種のお題）`;
+      room.messages.push({
+        sender: '翔太',
+        isMe: true,
+        time: 'たった今',
+        text: shareMsg
+      });
+      room.lastMessage = `🎯「${gacha.title}」を共有しました`;
+      room.lastTime = 'たった今';
+      renderChatMessages(room);
+
+      if (room.type === 'ai') {
+        const easyPrize = gacha.prizes.find(p => p.level === '簡単') || gacha.prizes[0];
+        setTimeout(() => {
+          const aiReply =
+            `「${gacha.title}」の共有ありがとうございます！✨\n` +
+            `全${gacha.prizes.length}種の中から最初の一歩には「${easyPrize.title}」（${easyPrize.level}）がおすすめです！`;
+          room.messages.push({
+            sender: 'AIマネージャー',
+            senderColor: '#4B9E08',
+            isMe: false,
+            time: 'たった今',
+            text: aiReply
+          });
+          room.lastMessage = aiReply.split('\n')[0];
+          renderChatMessages(room);
+        }, 450);
+      }
+
+      showToast(`🎯「${gacha.title}」をトークに共有しました！`);
+    }
+
+    /* =========================================================================
+       画面5: マイガチャ（コレクション）描画＆操作
+       ========================================================================= */
+    function switchMyGachaTab(tab) {
+      state.myGachaTab = tab;
+      const listBtn = document.getElementById('tabMyGachaList');
+      const histBtn = document.getElementById('tabMyGachaHistory');
+      const gridEl = document.getElementById('myGachaGrid');
+      const histEl = document.getElementById('myGachaHistoryView');
+
+      if (tab === 'list') {
+        listBtn.className = 'px-2.5 py-1 rounded-full bg-[#20A4BA] text-white transition cursor-pointer';
+        histBtn.className = 'px-2.5 py-1 rounded-full text-[#7A7267] transition cursor-pointer';
+        gridEl.classList.remove('hidden');
+        histEl.classList.add('hidden');
+      } else {
+        histBtn.className = 'px-2.5 py-1 rounded-full bg-[#20A4BA] text-white transition cursor-pointer';
+        listBtn.className = 'px-2.5 py-1 rounded-full text-[#7A7267] transition cursor-pointer';
+        gridEl.classList.add('hidden');
+        histEl.classList.remove('hidden');
+      }
+      renderMyGacha();
+    }
+
+    function renderMyGacha() {
+      const gridEl = document.getElementById('myGachaGrid');
+      const histEl = document.getElementById('myGachaHistoryView');
+
+      if (gridEl) {
+        gridEl.innerHTML = state.gachas.map((g, idx) => {
+          const coverHtml = g.coverImage
+            ? `<img src="${g.coverImage}" alt="${escapeHtml(g.title)}" class="w-full h-full object-cover" />`
+            : `<div class="text-white">${ICONS[g.icon] || ICONS.walk}</div>`;
+
+          return `
+            <div class="paper-card p-3 pt-4 flex flex-col relative">
+              <div class="masking-tape ${idx % 2 === 1 ? 'tilt-right' : ''}"></div>
+
+              <button type="button" onclick="promptDeleteGacha('${g.id}')" aria-label="ガチャを削除"
+                      class="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#FAF6EE]/95 border border-[#8E8473] text-[#F23814] flex items-center justify-center shadow-2xs active:scale-90 transition cursor-pointer z-10">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6h10z"/>
+                </svg>
+              </button>
+
+              <div onclick="selectGachaToPlay('${g.id}')"
+                   class="w-full h-[86px] rounded-[14px] flex items-center justify-center overflow-hidden mb-2.5 cursor-pointer shadow-2xs"
+                   style="background-color:${g.color}">
+                ${coverHtml}
+              </div>
+
+              <div class="flex items-center gap-1 mb-0.5">
+                <h3 class="text-[13.5px] font-extrabold text-[#2D2924] truncate flex-1">${escapeHtml(g.title)}</h3>
+                <button type="button" onclick="openEditGacha('${g.id}')" aria-label="ガチャ名を編集"
+                        class="w-6 h-6 rounded-full bg-[#EAE3D2] text-[#3D3832] flex items-center justify-center shrink-0 hover:bg-[#DDD6C8] active:scale-90 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 1 1 2.97 2.97L7.5 18.79 3 20l1.21-4.5L16.862 3.487z"/>
+                  </svg>
+                </button>
+              </div>
+
+              <p class="text-[10.5px] font-bold text-[#7A7267] truncate mb-2.5">${escapeHtml(g.tags)} ・ ${g.prizes.length}種</p>
+
+              <div class="grid grid-cols-2 gap-1.5 mt-auto">
+                <button type="button" onclick="selectGachaToPlay('${g.id}')" class="stitch-btn btn-teal h-[32px] text-[11px]">
+                  回す
+                </button>
+                <button type="button" onclick="openEditGacha('${g.id}')" class="stitch-btn btn-green h-[32px] text-[11px]">
+                  編集
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (histEl) {
+        const completedTasks = state.tasks.filter(t => t.completed);
+        histEl.innerHTML = completedTasks.length === 0
+          ? `<div class="paper-card p-5 text-center text-[13px] font-bold text-[#7A7267]">まだ達成したお題はありません</div>`
+          : completedTasks.map(t => `
+              <div class="paper-card p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style="background-color:${t.color}">
+                    <div class="scale-75">${ICONS[t.icon] || ICONS.walk}</div>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-[14px] font-extrabold text-[#2D2924] truncate">${escapeHtml(t.title)}</p>
+                    <p class="text-[11px] font-bold text-[#4B9E08]">12月${t.dueDay}日 達成クリア！</p>
+                  </div>
+                </div>
+                <span class="text-[18px]">🏅</span>
+              </div>
+            `).join('');
+      }
+    }
+
+    /* =========================================================================
+       ユーティリティ関数 ＆ 初期起動処理
+       ========================================================================= */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      navigateTo('gacha');
+      renderTimeline();
+      renderGachaScreen();
+      renderMyGacha();
+      renderCreateForm();
+      renderMyPage();
+    });
+  </script>
+</body>
+</html>
